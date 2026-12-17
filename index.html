@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rodinná herna – Šipky & Stolní tenis</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .tab-active {
+      border-bottom: 3px solid #f59e0b;
+      color: #f59e0b;
+    }
+  </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen">
+
+  <!-- Header -->
+  <header class="bg-slate-800/80 backdrop-blur-md border-b border-slate-700 sticky top-0 z-50">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex flex-col sm:flex-row justify-between items-center gap-4">
+      <div class="flex items-center gap-3">
+        <div class="bg-amber-500 text-slate-900 p-2 rounded-xl font-black text-xl shadow-lg shadow-amber-500/20">
+          🎯🏓
+        </div>
+        <div>
+          <h1 class="text-xl font-bold tracking-tight">Naše Rodinná Herna</h1>
+          <p class="text-xs text-slate-400">Žebříčky, statistiky a rodinné turnaje</p>
+        </div>
+      </div>
+      
+      <nav class="flex gap-6 text-sm font-medium">
+        <button onclick="switchTab('leaderboard')" id="nav-leaderboard" class="pb-1 transition tab-active">Žebříčky</button>
+        <button onclick="switchTab('tournaments')" id="nav-tournaments" class="pb-1 text-slate-400 hover:text-slate-100 transition">Turnaje</button>
+        <button onclick="switchTab('players')" id="nav-players" class="pb-1 text-slate-400 hover:text-slate-100 transition">Hráči</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-8">
+
+    <!-- SECTION: LEADERBOARDS -->
+    <section id="tab-leaderboard" class="space-y-6">
+      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <h2 class="text-2xl font-bold">Aktuální žebříčky</h2>
+          <p class="text-slate-400 text-sm">Přehled výher, proher a celkové úspěšnosti</p>
+        </div>
+        <button onclick="openQuickMatchModal()" class="bg-amber-500 hover:bg-amber-400 text-slate-900 font-semibold px-4 py-2 rounded-lg text-sm transition shadow-lg shadow-amber-500/20">
+          + Zapsat rychlý zápas
+        </button>
+      </div>
+
+      <!-- Sport Toggle -->
+      <div class="inline-flex bg-slate-800 p-1 rounded-xl border border-slate-700">
+        <button onclick="setLeaderboardSport('darts')" id="btn-sport-darts" class="px-5 py-2 rounded-lg text-sm font-semibold bg-amber-500 text-slate-900 transition">
+          🎯 Šipky
+        </button>
+        <button onclick="setLeaderboardSport('pingpong')" id="btn-sport-pingpong" class="px-5 py-2 rounded-lg text-sm font-semibold text-slate-400 hover:text-white transition">
+          🏓 Stolní tenis
+        </button>
+      </div>
+
+      <!-- Leaderboard Table -->
+      <div class="bg-slate-800 rounded-2xl border border-slate-700 overflow-hidden shadow-xl">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-900/50 text-slate-400 text-xs uppercase tracking-wider border-b border-slate-700">
+                <th class="py-4 px-6">Pořadí</th>
+                <th class="py-4 px-6">Hráč</th>
+                <th class="py-4 px-6 text-center">Zápasy</th>
+                <th class="py-4 px-6 text-center">Výhry</th>
+                <th class="py-4 px-6 text-center">Prohry</th>
+                <th class="py-4 px-6 text-center">Úspěšnost</th>
+                <th class="py-4 px-6 text-right">Body</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboard-body" class="divide-y divide-slate-700/50 text-sm">
+              <!-- JS populated -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Recent Matches -->
+      <div class="mt-8">
+        <h3 class="text-lg font-semibold mb-4">Poslední odehrané zápasy</h3>
+        <div id="recent-matches" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <!-- JS populated -->
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION: TOURNAMENTS -->
+    <section id="tab-tournaments" class="hidden space-y-6">
+      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <h2 class="text-2xl font-bold">Rodinné turnaje</h2>
+          <p class="text-slate-400 text-sm">Vytvořte si turnaj a sledujte průběžné výsledky</p>
+        </div>
+        <button onclick="openNewTournamentModal()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-900 font-semibold px-4 py-2 rounded-lg text-sm transition shadow-lg shadow-emerald-500/20">
+          + Nový turnaj
+        </button>
+      </div>
+
+      <div id="tournaments-list" class="grid grid-cols-1 gap-6">
+        <!-- JS populated -->
+      </div>
+    </section>
+
+    <!-- SECTION: PLAYERS -->
+    <section id="tab-players" class="hidden space-y-6">
+      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <h2 class="text-2xl font-bold">Členové rodiny</h2>
+          <p class="text-slate-400 text-sm">Správa hráčů zapojených do herny</p>
+        </div>
+        <form onsubmit="addPlayer(event)" class="flex gap-2 w-full sm:w-auto">
+          <input type="text" id="new-player-name" placeholder="Jméno hráče..." required class="bg-slate-800 border border-slate-700 rounded-lg px-4 py-2 text-sm focus:outline-none focus:border-amber-500 flex-1 sm:w-56">
+          <button type="submit" class="bg-amber-500 hover:bg-amber-400 text-slate-900 font-semibold px-4 py-2 rounded-lg text-sm transition">
+            Přidat
+          </button>
+        </form>
+      </div>
+
+      <div id="players-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+        <!-- JS populated -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL: Quick Match -->
+  <div id="modal-match" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-lg font-bold">Zapsat výsledek zápasu</h3>
+        <button onclick="closeModal('modal-match')" class="text-slate-400 hover:text-white text-xl">&times;</button>
+      </div>
+      <form onsubmit="saveQuickMatch(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Sport</label>
+          <select id="match-sport" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-amber-500">
+            <option value="darts">🎯 Šipky</option>
+            <option value="pingpong">🏓 Stolní tenis</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Hráč 1</label>
+            <select id="match-p1" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-amber-500"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Hráč 2</label>
+            <select id="match-p2" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-amber-500"></select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Skóre Hráč 1</label>
+            <input type="number" id="match-s1" min="0" value="3" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-center font-bold focus:outline-none focus:border-amber-500">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Skóre Hráč 2</label>
+            <input type="number" id="match-s2" min="0" value="1" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-center font-bold focus:outline-none focus:border-amber-500">
+          </div>
+        </div>
+        <button type="submit" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-900 font-bold py-2.5 rounded-lg text-sm transition mt-2">
+          Uložit zápas
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: New Tournament -->
+  <div id="modal-tournament" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-lg font-bold">Vytvořit nový turnaj</h3>
+        <button onclick="closeModal('modal-tournament')" class="text-slate-400 hover:text-white text-xl">&times;</button>
+      </div>
+      <form onsubmit="createTournament(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Název turnaje</label>
+          <input type="text" id="t-name" placeholder="např. Vánoční pohár 2026" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Disciplína</label>
+          <select id="t-sport" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500">
+            <option value="darts">🎯 Šipky</option>
+            <option value="pingpong">🏓 Stolní tenis</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-2">Vyber účastníky (min. 2)</label>
+          <div id="t-players-checkboxes" class="space-y-2 max-h-40 overflow-y-auto bg-slate-900 p-3 rounded-lg border border-slate-700">
+            <!-- JS populated -->
+          </div>
+        </div>
+        <p class="text-xs text-slate-400">Turnaj bude vytvořen systémem <strong>každý s každým</strong>.</p>
+        <button type="submit" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-900 font-bold py-2.5 rounded-lg text-sm transition">
+          Vytvořit turnaj
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // Default Initial Data
+    const defaultData = {
+      players: [
+        { id: 1, name: 'Táta', avatar: '👨' },
+        { id: 2, name: 'Máma', avatar: '👩' },
+        { id: 3, name: 'Honza', avatar: '👦' },
+        { id: 4, name: 'Tereza', avatar: '👧' }
+      ],
+      matches: [
+        { id: 101, sport: 'darts', p1: 1, p2: 3, s1: 3, s2: 1, date: '15. 12. 2026' },
+        { id: 102, sport: 'darts', p1: 2, p2: 4, s1: 2, s2: 3, date: '15. 12. 2026' },
+        { id: 103, sport: 'pingpong', p1: 3, p2: 1, s1: 11, s2: 7, date: '16. 12. 2026' },
+        { id: 104, sport: 'pingpong', p1: 4, p2: 2, s1: 11, s2: 9, date: '16. 12. 2026' },
+        { id: 105, sport: 'darts', p1: 1, p2: 4, s1: 3, s2: 2, date: '17. 12. 2026' }
+      ],
+      tournaments: [
+        {
+          id: 1,
+          name: 'Adventní turnaj v šipkách',
+          sport: 'darts',
+          status: 'active',
+          participants: [1, 2, 3, 4],
+          fixtures: [
+            { id: 1, p1: 1, p2: 2, s1: 3, s2: 1, played: true },
+            { id: 2, p1: 3, p2: 4, s1: 2, s2: 3, played: true },
+            { id: 3, p1: 1, p2: 3, s1: null, s2: null, played: false },
+            { id: 4, p1: 2, p2: 4, s1: null, s2: null, played: false },
+            { id: 5, p1: 1, p2: 4, s1: null, s2: null, played: false },
+            { id: 6, p1: 2, p2: 3, s1: null, s2: null, played: false }
+          ]
+        }
+      ]
+    };
+
+    let state = JSON.parse(localStorage.getItem('familyGameRoom')) || defaultData;
+    let currentSport = 'darts';
+
+    function saveState() {
+      localStorage.setItem('familyGameRoom', JSON.stringify(state));
+      renderAll();
+    }
+
+    function getPlayerName(id) {
+      const p = state.players.find(x => x.id === id);
+      return p ? `${p.avatar} ${p.name}` : 'Neznámý';
+    }
+
+    // Navigation
+    function switchTab(tab) {
+      ['leaderboard', 'tournaments', 'players'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+        const nav = document.getElementById(`nav-${t}`);
+        if (t === tab) {
+          nav.classList.add('tab-active');
+          nav.classList.remove('text-slate-400');
+        } else {
+          nav.classList.remove('tab-active');
+          nav.classList.add('text-slate-400');
+        }
+      });
+    }
+
+    function setLeaderboardSport(sport) {
+      currentSport = sport;
+      const dBtn = document.getElementById('btn-sport-darts');
+      const pBtn = document.getElementById('btn-sport-pingpong');
+      if (sport === 'darts') {
+        dBtn.className = 'px-5 py-2 rounded-lg text-sm font-semibold bg-amber-500 text-slate-900 transition';
+        pBtn.className = 'px-5 py-2 rounded-lg text-sm font-semibold text-slate-400 hover:text-white transition';
+      } else {
+        pBtn.className = 'px-5 py-2 rounded-lg text-sm font-semibold bg-amber-500 text-slate-900 transition';
+        dBtn.className = 'px-5 py-2 rounded-lg text-sm font-semibold text-slate-400 hover:text-white transition';
+      }
+      renderLeaderboard();
+    }
+
+    // Render Functions
+    function renderLeaderboard() {
+      const stats = {};
+      state.players.forEach(p => {
+        stats[p.id] = { id: p.id, name: p.name, avatar: p.avatar, played: 0, wins: 0, losses: 0, points: 0 };
+      });
+
+      state.matches.filter(m => m.sport === currentSport).forEach(m => {
+        if (!stats[m.p1] || !stats[m.p2]) return;
+        stats[m.p1].played++;
+        stats[m.p2].played++;
+        if (m.s1 > m.s2) {
+          stats[m.p1].wins++;
+          stats[m.p1].points += 3;
+          stats[m.p2].losses++;
+        } else if (m.s2 > m.s1) {
+          stats[m.p2].wins++;
+          stats[m.p2].points += 3;
+          stats[m.p1].losses++;
+        } else {
+          stats[m.p1].points += 1;
+          stats[m.p2].points += 1;
+        }
+      });
+
+      const sorted = Object.values(stats).sort((a, b) => b.points - a.points || b.wins - a.wins);
+      const tbody = document.getElementById('leaderboard-body');
+      tbody.innerHTML = sorted.map((p, idx) => {
+        const winRate = p.played > 0 ? Math.round((p.wins / p.played) * 100) : 0;
+        const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}.`;
+        return `
+          <tr class="hover:bg-slate-700/30 transition">
+            <td class="py-4 px-6 font-bold text-lg">${medal}</td>
+            <td class="py-4 px-6 font-semibold">${p.avatar} ${p.name}</td>
+            <td class="py-4 px-6 text-center text-slate-300">${p.played}</td>
+            <td class="py-4 px-6 text-center text-emerald-400 font-semibold">${p.wins}</td>
+            <td class="py-4 px-6 text-center text-rose-400 font-semibold">${p.losses}</td>
+            <td class="py-4 px-6 text-center">
+              <div class="inline-flex items-center gap-2">
+                <div class="w-16 bg-slate-700 rounded-full h-2 overflow-hidden">
+                  <div class="bg-amber-500 h-full" style="width: ${winRate}%"></div>
+                </div>
+                <span class="text-xs text-slate-400">${winRate}%</span>
+              </div>
+            </td>
+            <td class="py-4 px-6 text-right font-bold text-amber-400">${p.points} b</td>
+          </tr>
+        `;
+      }).join('');
+
+      // Recent matches
+      const recent = state.matches.filter(m => m.sport === currentSport).slice(-6).reverse();
+      document.getElementById('recent-matches').innerHTML = recent.map(m => `
+        <div class="bg-slate-800 border border-slate-700 rounded-xl p-4 flex flex-col gap-2">
+          <div class="flex justify-between text-xs text-slate-400">
+            <span>${m.sport === 'darts' ? '🎯 Šipky' : '🏓 Stolní tenis'}</span>
+            <span>${m.date}</span>
+          </div>
+          <div class="flex justify-between items-center text-sm font-semibold mt-1">
+            <span class="${m.s1 > m.s2 ? 'text-emerald-400' : 'text-slate-300'}">${getPlayerName(m.p1)}</span>
+            <span class="bg-slate-900 px-3 py-1 rounded-lg font-mono text-amber-400">${m.s1} : ${m.s2}</span>
+            <span class="${m.s2 > m.s1 ? 'text-emerald-400' : 'text-slate-300'}">${getPlayerName(m.p2)}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderTournaments() {
+      const container = document.getElementById('tournaments-list');
+      if (state.tournaments.length === 0) {
+        container.innerHTML = `<div class="bg-slate-800 border border-slate-700 rounded-2xl p-8 text-center text-slate-400">Zatím tu nejsou žádné turnaje. Vytvořte první!</div>`;
+        return;
+      }
+
+      container.innerHTML = state.tournaments.slice().reverse().map(t => {
+        const playedCount = t.fixtures.filter(f => f.played).length;
+        const totalCount = t.fixtures.length;
+        const progress = Math.round((playedCount / totalCount) * 100);
+
+        // Mini standings
+        const tStats = {};
+        t.participants.forEach(pid => tStats[pid] = { id: pid, wins: 0, pts: 0 });
+        t.fixtures.filter(f => f.played).forEach(f => {
+          if (f.s1 > f.s2) { tStats[f.p1].wins++; tStats[f.p1].pts += 3; }
+          else if (f.s2 > f.s1) { tStats[f.p2].wins++; tStats[f.p2].pts += 3; }
+          else { tStats[f.p1].pts += 1; tStats[f.p2].pts += 1; }
+        });
+        const tSorted = Object.values(tStats).sort((a, b) => b.pts - a.pts);
+
+        return `
+          <div class="bg-slate-800 border border-slate-700 rounded-2xl p-6 shadow-xl space-y-5">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-slate-700 pb-4">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-900 text-amber-400">
+                    ${t.sport === 'darts' ? '🎯 Šipky' : '🏓 Stolní tenis'}
+                  </span>
+                  <span class="text-xs text-slate-400">${playedCount}/${totalCount} zápasů odehráno</span>
+                </div>
+                <h3 class="text-xl font-bold mt-1">${t.name}</h3>
+              </div>
+              <button onclick="deleteTournament(${t.id})" class="text-xs text-rose-400 hover:text-rose-300">Smazat turnaj</button>
+            </div>
+
+            <!-- Progress -->
+            <div class="w-full bg-slate-900 rounded-full h-2">
+              <div class="bg-emerald-500 h-2 rounded-full transition-all" style="width: ${progress}%"></div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <!-- Fixtures -->
+              <div class="lg:col-span-2 space-y-2">
+                <h4 class="text-xs font-semibold uppercase text-slate-400 tracking-wider mb-3">Rozpis zápasů</h4>
+                ${t.fixtures.map(f => `
+                  <div class="flex items-center justify-between bg-slate-900/60 border border-slate-700/70 rounded-xl px-4 py-2.5 text-sm">
+                    <span class="w-1/3 truncate font-medium ${f.played && f.s1 > f.s2 ? 'text-emerald-400' : ''}">${getPlayerName(f.p1)}</span>
+                    ${f.played ? `
+                      <span class="bg-slate-800 px-3 py-1 rounded font-mono font-bold text-amber-400">${f.s1} : ${f.s2}</span>
+                    ` : `
+                      <div class="flex items-center gap-1">
+                        <input type="number" min="0" id="t-${t.id}-f-${f.id}-s1" class="w-12 bg-slate-800 border border-slate-600 rounded px-1 py-0.5 text-center text-xs" placeholder="0">
+                        <span class="text-slate-500">:</span>
+                        <input type="number" min="0" id="t-${t.id}-f-${f.id}-s2" class="w-12 bg-slate-800 border border-slate-600 rounded px-1 py-0.5 text-center text-xs" placeholder="0">
+                        <button onclick="saveTournamentMatch(${t.id}, ${f.id})" class="ml-1 bg-emerald-500 hover:bg-emerald-400 text-slate-900 text-xs font-bold px-2 py-1 rounded">✓</button>
+                      </div>
+                    `}
+                    <span class="w-1/3 truncate text-right font-medium ${f.played && f.s2 > f.s1 ? 'text-emerald-400' : ''}">${getPlayerName(f.p2)}</span>
+                  </div>
+                `).join('')}
+              </div>
+
+              <!-- Mini table -->
+              <div class="bg-slate-900/60 border border-slate-700/70 rounded-xl p-4 h-fit">
+                <h4 class="text-xs font-semibold uppercase text-slate-400 tracking-wider mb-3">Průběžné pořadí</h4>
+                <div class="space-y-2 text-sm">
+                  ${tSorted.map((row, idx) => `
+                    <div class="flex justify-between items-center py-1 border-b border-slate-800 last:border-0">
+                      <span>${idx + 1}. ${getPlayerName(row.id)}</span>
+                      <span class="font-bold text-amber-400">${row.pts} b</span>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderPlayers() {
+      document.getElementById('players-grid').innerHTML = state.players.map(p => `
+        <div class="bg-slate-800 border border-slate-700 rounded-xl p-4 flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <span class="text-2xl">${p.avatar}</span>
+            <span class="font-semibold">${p.name}</span>
+          </div>
+          <button onclick="removePlayer(${p.id})" class="text-slate-500 hover:text-rose-400 text-xs">Odebrat</button>
+        </div>
+      `).join('');
+    }
+
+    function renderAll() {
+      renderLeaderboard();
+      renderTournaments();
+      renderPlayers();
+    }
+
+    // Actions
+    function addPlayer(e) {
+      e.preventDefault();
+      const input = document.getElementById('new-player-name');
+      const name = input.value.trim();
+      if (!name) return;
+      const avatars = ['🧑', '🧔', '👱‍♀️', '👵', '👴', '🧒', '😎'];
+      state.players.push({
+        id: Date.now(),
+        name,
+        avatar: avatars[Math.floor(Math.random() * avatars.length)]
+      });
+      input.value = '';
+      saveState();
+    }
+
+    function removePlayer(id) {
+      if (confirm('Opravdu chcete tohoto hráče odebrat?')) {
+        state.players = state.players.filter(p => p.id !== id);
+        saveState();
+      }
+    }
+
+    function openQuickMatchModal() {
+      const p1 = document.getElementById('match-p1');
+      const p2 = document.getElementById('match-p2');
+      const opts = state.players.map(p => `<option value="${p.id}">${p.avatar} ${p.name}</option>`).join('');
+      p1.innerHTML = opts;
+      p2.innerHTML = opts;
+      if (state.players.length > 1) p2.selectedIndex = 1;
+      document.getElementById('match-sport').value = currentSport;
+      document.getElementById('modal-match').classList.remove('hidden');
+      document.getElementById('modal-match').classList.add('flex');
+    }
+
+    function saveQuickMatch(e) {
+      e.preventDefault();
+      const sport = document.getElementById('match-sport').value;
+      const p1 = Number(document.getElementById('match-p1').value);
+      const p2 = Number(document.getElementById('match-p2').value);
+      const s1 = Number(document.getElementById('match-s1').value);
+      const s2 = Number(document.getElementById('match-s2').value);
+      if (p1 === p2) {
+        alert('Vyberte dva různé hráče!');
+        return;
+      }
+      state.matches.push({
+        id: Date.now(),
+        sport, p1, p2, s1, s2,
+        date: new Date().toLocaleDateString('cs-CZ')
+      });
+      closeModal('modal-match');
+      setLeaderboardSport(sport);
+      saveState();
+    }
+
+    function openNewTournamentModal() {
+      const box = document.getElementById('t-players-checkboxes');
+      box.innerHTML = state.players.map(p => `
+        <label class="flex items-center gap-2 text-sm cursor-pointer">
+          <input type="checkbox" value="${p.id}" checked class="accent-emerald-500">
+          <span>${p.avatar} ${p.name}</span>
+        </label>
+      `).join('');
+      document.getElementById('modal-tournament').classList.remove('hidden');
+      document.getElementById('modal-tournament').classList.add('flex');
+    }
+
+    function createTournament(e) {
+      e.preventDefault();
+      const name = document.getElementById('t-name').value.trim();
+      const sport = document.getElementById('t-sport').value;
+      const checked = Array.from(document.querySelectorAll('#t-players-checkboxes input:checked')).map(c => Number(c.value));
+      if (checked.length < 2) {
+        alert('Vyberte alespoň 2 hráče.');
+        return;
+      }
+      const fixtures = [];
+      let fid = 1;
+      for (let i = 0; i < checked.length; i++) {
+        for (let j = i + 1; j < checked.length; j++) {
+          fixtures.push({ id: fid++, p1: checked[i], p2: checked[j], s1: null, s2: null, played: false });
+        }
+      }
+      state.tournaments.push({
+        id: Date.now(),
+        name,
+        sport,
+        status: 'active',
+        participants: checked,
+        fixtures
+      });
+      closeModal('modal-tournament');
+      saveState();
+    }
+
+    function saveTournamentMatch(tid, fid) {
+      const s1Val = document.getElementById(`t-${tid}-f-${fid}-s1`).value;
+      const s2Val = document.getElementById(`t-${tid}-f-${fid}-s2`).value;
+      if (s1Val === '' || s2Val === '') return;
+      const s1 = Number(s1Val);
+      const s2 = Number(s2Val);
+
+      const t = state.tournaments.find(x => x.id === tid);
+      const f = t.fixtures.find(x => x.id === fid);
+      f.s1 = s1;
+      f.s2 = s2;
+      f.played = true;
+
+      // Also add to global leaderboard
+      state.matches.push({
+        id: Date.now(),
+        sport: t.sport,
+        p1: f.p1,
+        p2: f.p2,
+        s1, s2,
+        date: new Date().toLocaleDateString('cs-CZ')
+      });
+
+      saveState();
+    }
+
+    function deleteTournament(id) {
+      if (confirm('Smazat tento turnaj? (Odehrané zápasy zůstanou v celkovém žebříčku)')) {
+        state.tournaments = state.tournaments.filter(t => t.id !== id);
+        saveState();
+      }
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+      document.getElementById(id).classList.remove('flex');
+    }
+
+    // Init
+    renderAll();
+  </script>
+</body>
+</html>
