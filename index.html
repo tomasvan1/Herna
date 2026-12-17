@@ -24,11 +24,16 @@
           🎯🏓
         </div>
         <div>
-          <h1 class="text-xl font-bold tracking-tight">Naše Rodinná Herna</h1>
+          <div class="flex items-center gap-2">
+            <h1 class="text-xl font-bold tracking-tight">Naše Rodinná Herna</h1>
+            <span id="sync-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-700 text-slate-300">
+              Lokální režim
+            </span>
+          </div>
           <p class="text-xs text-slate-400">Žebříčky, statistiky a rodinné turnaje</p>
         </div>
       </div>
-      
+
       <nav class="flex gap-6 text-sm font-medium">
         <button onclick="switchTab('leaderboard')" id="nav-leaderboard" class="pb-1 transition tab-active">Žebříčky</button>
         <button onclick="switchTab('tournaments')" id="nav-tournaments" class="pb-1 text-slate-400 hover:text-slate-100 transition">Turnaje</button>
@@ -76,9 +81,7 @@
                 <th class="py-4 px-6 text-right">Body</th>
               </tr>
             </thead>
-            <tbody id="leaderboard-body" class="divide-y divide-slate-700/50 text-sm">
-              <!-- JS populated -->
-            </tbody>
+            <tbody id="leaderboard-body" class="divide-y divide-slate-700/50 text-sm"></tbody>
           </table>
         </div>
       </div>
@@ -86,9 +89,7 @@
       <!-- Recent Matches -->
       <div class="mt-8">
         <h3 class="text-lg font-semibold mb-4">Poslední odehrané zápasy</h3>
-        <div id="recent-matches" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          <!-- JS populated -->
-        </div>
+        <div id="recent-matches" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
       </div>
     </section>
 
@@ -104,9 +105,7 @@
         </button>
       </div>
 
-      <div id="tournaments-list" class="grid grid-cols-1 gap-6">
-        <!-- JS populated -->
-      </div>
+      <div id="tournaments-list" class="grid grid-cols-1 gap-6"></div>
     </section>
 
     <!-- SECTION: PLAYERS -->
@@ -124,9 +123,7 @@
         </form>
       </div>
 
-      <div id="players-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-        <!-- JS populated -->
-      </div>
+      <div id="players-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"></div>
     </section>
 
   </main>
@@ -194,9 +191,7 @@
         </div>
         <div>
           <label class="block text-xs font-medium text-slate-400 mb-2">Vyber účastníky (min. 2)</label>
-          <div id="t-players-checkboxes" class="space-y-2 max-h-40 overflow-y-auto bg-slate-900 p-3 rounded-lg border border-slate-700">
-            <!-- JS populated -->
-          </div>
+          <div id="t-players-checkboxes" class="space-y-2 max-h-40 overflow-y-auto bg-slate-900 p-3 rounded-lg border border-slate-700"></div>
         </div>
         <p class="text-xs text-slate-400">Turnaj bude vytvořen systémem <strong>každý s každým</strong>.</p>
         <button type="submit" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-900 font-bold py-2.5 rounded-lg text-sm transition">
@@ -206,8 +201,21 @@
     </div>
   </div>
 
-  <script>
-    // Default Initial Data
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+    import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
+
+    // SEM VLOŽ ÚDAJE ZE SVÉHO FIREBASE PROJEKTU:
+    const firebaseConfig = {
+      apiKey: "AIzaSyDEttUPyUXpAOa8su_iZEyyBGOHIgJomQ4",
+      authDomain: "herna-582cd.firebaseapp.com",
+      databaseURL: "https://herna-582cd-default-rtdb.europe-west1.firebasedatabase.app/",
+      projectId: "herna-582cd",
+      storageBucket: "herna-582cd.firebasestorage.app",
+      messagingSenderId: "578448045207",
+      appId: "1:578448045207:web:f7ffdaa276e3f527d8e5d2"
+    };
+
     const defaultData = {
       players: [
         { id: 1, name: 'Táta', avatar: '👨' },
@@ -241,21 +249,49 @@
       ]
     };
 
-    let state = JSON.parse(localStorage.getItem('familyGameRoom')) || defaultData;
+    const isFirebaseConfigured = Boolean(firebaseConfig.apiKey && firebaseConfig.databaseURL);
+    let dbRef = null;
+
+    let state = structuredClone(defaultData);
     let currentSport = 'darts';
+
+    function normalizeState(raw) {
+      if (!raw || typeof raw !== 'object') return structuredClone(defaultData);
+      return {
+        players: Array.isArray(raw.players) ? raw.players : [],
+        matches: Array.isArray(raw.matches) ? raw.matches : [],
+        tournaments: Array.isArray(raw.tournaments)
+          ? raw.tournaments.map(t => ({
+              ...t,
+              participants: Array.isArray(t.participants) ? t.participants : [],
+              fixtures: Array.isArray(t.fixtures) ? t.fixtures : []
+            }))
+          : []
+      };
+    }
+
+    function setBadge(text, ok) {
+      const badge = document.getElementById('sync-badge');
+      badge.textContent = text;
+      badge.className = ok
+        ? 'text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+        : 'text-[11px] px-2 py-0.5 rounded-full bg-slate-700 text-slate-300';
+    }
 
     function saveState() {
       localStorage.setItem('familyGameRoom', JSON.stringify(state));
+      if (dbRef) {
+        set(dbRef, state).catch(() => setBadge('Chyba synchronizace', false));
+      }
       renderAll();
     }
 
     function getPlayerName(id) {
-      const p = state.players.find(x => x.id === id);
+      const p = state.players.find(x => Number(x.id) === Number(id));
       return p ? `${p.avatar} ${p.name}` : 'Neznámý';
     }
 
-    // Navigation
-    function switchTab(tab) {
+    window.switchTab = function(tab) {
       ['leaderboard', 'tournaments', 'players'].forEach(t => {
         document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
         const nav = document.getElementById(`nav-${t}`);
@@ -267,9 +303,9 @@
           nav.classList.add('text-slate-400');
         }
       });
-    }
+    };
 
-    function setLeaderboardSport(sport) {
+    window.setLeaderboardSport = function(sport) {
       currentSport = sport;
       const dBtn = document.getElementById('btn-sport-darts');
       const pBtn = document.getElementById('btn-sport-pingpong');
@@ -281,9 +317,8 @@
         dBtn.className = 'px-5 py-2 rounded-lg text-sm font-semibold text-slate-400 hover:text-white transition';
       }
       renderLeaderboard();
-    }
+    };
 
-    // Render Functions
     function renderLeaderboard() {
       const stats = {};
       state.players.forEach(p => {
@@ -333,7 +368,6 @@
         `;
       }).join('');
 
-      // Recent matches
       const recent = state.matches.filter(m => m.sport === currentSport).slice(-6).reverse();
       document.getElementById('recent-matches').innerHTML = recent.map(m => `
         <div class="bg-slate-800 border border-slate-700 rounded-xl p-4 flex flex-col gap-2">
@@ -360,12 +394,12 @@
       container.innerHTML = state.tournaments.slice().reverse().map(t => {
         const playedCount = t.fixtures.filter(f => f.played).length;
         const totalCount = t.fixtures.length;
-        const progress = Math.round((playedCount / totalCount) * 100);
+        const progress = totalCount > 0 ? Math.round((playedCount / totalCount) * 100) : 0;
 
-        // Mini standings
         const tStats = {};
         t.participants.forEach(pid => tStats[pid] = { id: pid, wins: 0, pts: 0 });
         t.fixtures.filter(f => f.played).forEach(f => {
+          if (!tStats[f.p1] || !tStats[f.p2]) return;
           if (f.s1 > f.s2) { tStats[f.p1].wins++; tStats[f.p1].pts += 3; }
           else if (f.s2 > f.s1) { tStats[f.p2].wins++; tStats[f.p2].pts += 3; }
           else { tStats[f.p1].pts += 1; tStats[f.p2].pts += 1; }
@@ -387,13 +421,11 @@
               <button onclick="deleteTournament(${t.id})" class="text-xs text-rose-400 hover:text-rose-300">Smazat turnaj</button>
             </div>
 
-            <!-- Progress -->
             <div class="w-full bg-slate-900 rounded-full h-2">
               <div class="bg-emerald-500 h-2 rounded-full transition-all" style="width: ${progress}%"></div>
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <!-- Fixtures -->
               <div class="lg:col-span-2 space-y-2">
                 <h4 class="text-xs font-semibold uppercase text-slate-400 tracking-wider mb-3">Rozpis zápasů</h4>
                 ${t.fixtures.map(f => `
@@ -414,7 +446,6 @@
                 `).join('')}
               </div>
 
-              <!-- Mini table -->
               <div class="bg-slate-900/60 border border-slate-700/70 rounded-xl p-4 h-fit">
                 <h4 class="text-xs font-semibold uppercase text-slate-400 tracking-wider mb-3">Průběžné pořadí</h4>
                 <div class="space-y-2 text-sm">
@@ -450,8 +481,7 @@
       renderPlayers();
     }
 
-    // Actions
-    function addPlayer(e) {
+    window.addPlayer = function(e) {
       e.preventDefault();
       const input = document.getElementById('new-player-name');
       const name = input.value.trim();
@@ -464,16 +494,16 @@
       });
       input.value = '';
       saveState();
-    }
+    };
 
-    function removePlayer(id) {
+    window.removePlayer = function(id) {
       if (confirm('Opravdu chcete tohoto hráče odebrat?')) {
         state.players = state.players.filter(p => p.id !== id);
         saveState();
       }
-    }
+    };
 
-    function openQuickMatchModal() {
+    window.openQuickMatchModal = function() {
       const p1 = document.getElementById('match-p1');
       const p2 = document.getElementById('match-p2');
       const opts = state.players.map(p => `<option value="${p.id}">${p.avatar} ${p.name}</option>`).join('');
@@ -483,9 +513,9 @@
       document.getElementById('match-sport').value = currentSport;
       document.getElementById('modal-match').classList.remove('hidden');
       document.getElementById('modal-match').classList.add('flex');
-    }
+    };
 
-    function saveQuickMatch(e) {
+    window.saveQuickMatch = function(e) {
       e.preventDefault();
       const sport = document.getElementById('match-sport').value;
       const p1 = Number(document.getElementById('match-p1').value);
@@ -504,9 +534,9 @@
       closeModal('modal-match');
       setLeaderboardSport(sport);
       saveState();
-    }
+    };
 
-    function openNewTournamentModal() {
+    window.openNewTournamentModal = function() {
       const box = document.getElementById('t-players-checkboxes');
       box.innerHTML = state.players.map(p => `
         <label class="flex items-center gap-2 text-sm cursor-pointer">
@@ -516,9 +546,9 @@
       `).join('');
       document.getElementById('modal-tournament').classList.remove('hidden');
       document.getElementById('modal-tournament').classList.add('flex');
-    }
+    };
 
-    function createTournament(e) {
+    window.createTournament = function(e) {
       e.preventDefault();
       const name = document.getElementById('t-name').value.trim();
       const sport = document.getElementById('t-sport').value;
@@ -544,9 +574,9 @@
       });
       closeModal('modal-tournament');
       saveState();
-    }
+    };
 
-    function saveTournamentMatch(tid, fid) {
+    window.saveTournamentMatch = function(tid, fid) {
       const s1Val = document.getElementById(`t-${tid}-f-${fid}-s1`).value;
       const s2Val = document.getElementById(`t-${tid}-f-${fid}-s2`).value;
       if (s1Val === '' || s2Val === '') return;
@@ -559,7 +589,6 @@
       f.s2 = s2;
       f.played = true;
 
-      // Also add to global leaderboard
       state.matches.push({
         id: Date.now(),
         sport: t.sport,
@@ -570,22 +599,49 @@
       });
 
       saveState();
-    }
+    };
 
-    function deleteTournament(id) {
+    window.deleteTournament = function(id) {
       if (confirm('Smazat tento turnaj? (Odehrané zápasy zůstanou v celkovém žebříčku)')) {
         state.tournaments = state.tournaments.filter(t => t.id !== id);
         saveState();
       }
-    }
+    };
 
-    function closeModal(id) {
+    window.closeModal = function(id) {
       document.getElementById(id).classList.add('hidden');
       document.getElementById(id).classList.remove('flex');
-    }
+    };
 
     // Init
+    const savedLocal = localStorage.getItem('familyGameRoom');
+    if (savedLocal) {
+      state = normalizeState(JSON.parse(savedLocal));
+    }
     renderAll();
+
+    if (isFirebaseConfigured) {
+      try {
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+        dbRef = ref(db, 'familyGameRoom');
+        setBadge('Živá synchronizace', true);
+
+        onValue(dbRef, (snapshot) => {
+          if (snapshot.exists()) {
+            state = normalizeState(snapshot.val());
+            localStorage.setItem('familyGameRoom', JSON.stringify(state));
+            renderAll();
+          } else {
+            set(dbRef, state);
+          }
+        });
+      } catch (err) {
+        setBadge('Chyba Firebase', false);
+      }
+    } else {
+      setBadge('Lokální režim', false);
+    }
   </script>
 </body>
 </html>
