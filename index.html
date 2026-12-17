@@ -204,6 +204,29 @@
     </div>
   </div>
 
+  <!-- MODAL: Darts Winner -->
+  <div id="modal-darts-winner" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-lg font-bold">🎯 Zapsat vítěze šipek</h3>
+        <button onclick="closeModal('modal-darts-winner')" class="text-slate-400 hover:text-white text-xl">&times;</button>
+      </div>
+      <form onsubmit="saveDartsWinner(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Vítěz hry</label>
+          <select id="darts-winner" onchange="renderDartsParticipants()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-amber-500"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-2">Ostatní hráči, kteří hráli (započte se jim prohra)</label>
+          <div id="darts-participants-checkboxes" class="space-y-2 max-h-48 overflow-y-auto bg-slate-900 p-3 rounded-lg border border-slate-700"></div>
+        </div>
+        <button type="submit" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-900 font-bold py-2.5 rounded-lg text-sm transition mt-2">
+          Uložit výsledek šipek
+        </button>
+      </form>
+    </div>
+  </div>
+  
   <!-- MODAL: New Tournament -->
   <div id="modal-tournament" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
     <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl">
