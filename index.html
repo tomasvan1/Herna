@@ -377,13 +377,33 @@
       renderLeaderboard();
     };
 
-    function renderLeaderboard() {
+   function renderLeaderboard() {
+      const isDarts = currentSport === 'darts';
+      const thPoints = document.getElementById('th-points');
+      if (thPoints) thPoints.classList.toggle('hidden', isDarts);
+
       const stats = {};
       state.players.forEach(p => {
         stats[p.id] = { id: p.id, name: p.name, avatar: p.avatar, played: 0, wins: 0, losses: 0, points: 0 };
       });
 
       state.matches.filter(m => m.sport === currentSport).forEach(m => {
+        if (isDarts) {
+          if (stats[m.winnerId]) {
+            stats[m.winnerId].played++;
+            stats[m.winnerId].wins++;
+          }
+          if (Array.isArray(m.losers)) {
+            m.losers.forEach(lid => {
+              if (stats[lid] && Number(lid) !== Number(m.winnerId)) {
+                stats[lid].played++;
+                stats[lid].losses++;
+              }
+            });
+          }
+          return;
+        }
+
         if (!stats[m.p1] || !stats[m.p2]) return;
         stats[m.p1].played++;
         stats[m.p2].played++;
@@ -401,7 +421,15 @@
         }
       });
 
-      const sorted = Object.values(stats).sort((a, b) => b.points - a.points || b.wins - a.wins);
+      const sorted = Object.values(stats).sort((a, b) => {
+        if (isDarts) {
+          const rateA = a.played > 0 ? a.wins / a.played : 0;
+          const rateB = b.played > 0 ? b.wins / b.played : 0;
+          return b.wins - a.wins || rateB - rateA || a.losses - b.losses;
+        }
+        return b.points - a.points || b.wins - a.wins;
+      });
+
       const tbody = document.getElementById('leaderboard-body');
       tbody.innerHTML = sorted.map((p, idx) => {
         const winRate = p.played > 0 ? Math.round((p.wins / p.played) * 100) : 0;
@@ -421,25 +449,45 @@
                 <span class="text-xs text-slate-400">${winRate}%</span>
               </div>
             </td>
-            <td class="py-4 px-6 text-right font-bold text-amber-400">${p.points} b</td>
+            ${isDarts ? '' : `<td class="py-4 px-6 text-right font-bold text-amber-400">${p.points} b</td>`}
           </tr>
         `;
       }).join('');
 
       const recent = state.matches.filter(m => m.sport === currentSport).slice(-6).reverse();
-      document.getElementById('recent-matches').innerHTML = recent.map(m => `
-        <div class="bg-slate-800 border border-slate-700 rounded-xl p-4 flex flex-col gap-2">
-          <div class="flex justify-between text-xs text-slate-400">
-            <span>${m.sport === 'darts' ? '🎯 Šipky' : '🏓 Stolní tenis'}</span>
-            <span>${m.date}</span>
+      document.getElementById('recent-matches').innerHTML = recent.map(m => {
+        if (isDarts) {
+          const losersText = Array.isArray(m.losers) ? m.losers.map(id => getPlayerName(id)).join(', ') : '';
+          return `
+            <div class="bg-slate-800 border border-slate-700 rounded-xl p-4 flex flex-col gap-2">
+              <div class="flex justify-between text-xs text-slate-400">
+                <span>🎯 Šipky</span>
+                <span>${m.date}</span>
+              </div>
+              <div class="text-sm mt-1">
+                <span class="text-emerald-400 font-bold">🏆 ${getPlayerName(m.winnerId)}</span>
+              </div>
+              <div class="text-xs text-slate-400 truncate">
+                Prohry: ${losersText}
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="bg-slate-800 border border-slate-700 rounded-xl p-4 flex flex-col gap-2">
+            <div class="flex justify-between text-xs text-slate-400">
+              <span>🏓 Stolní tenis</span>
+              <span>${m.date}</span>
+            </div>
+            <div class="flex justify-between items-center text-sm font-semibold mt-1">
+              <span class="${m.s1 > m.s2 ? 'text-emerald-400' : 'text-slate-300'}">${getPlayerName(m.p1)}</span>
+              <span class="bg-slate-900 px-3 py-1 rounded-lg font-mono text-amber-400">${m.s1} : ${m.s2}</span>
+              <span class="${m.s2 > m.s1 ? 'text-emerald-400' : 'text-slate-300'}">${getPlayerName(m.p2)}</span>
+            </div>
           </div>
-          <div class="flex justify-between items-center text-sm font-semibold mt-1">
-            <span class="${m.s1 > m.s2 ? 'text-emerald-400' : 'text-slate-300'}">${getPlayerName(m.p1)}</span>
-            <span class="bg-slate-900 px-3 py-1 rounded-lg font-mono text-amber-400">${m.s1} : ${m.s2}</span>
-            <span class="${m.s2 > m.s1 ? 'text-emerald-400' : 'text-slate-300'}">${getPlayerName(m.p2)}</span>
-          </div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
     function renderTournaments() {
@@ -562,15 +610,72 @@
     };
 
     window.openQuickMatchModal = function() {
+      if (currentSport === 'darts') {
+        openDartsWinnerModal();
+        return;
+      }
       const p1 = document.getElementById('match-p1');
       const p2 = document.getElementById('match-p2');
       const opts = state.players.map(p => `<option value="${p.id}">${p.avatar} ${p.name}</option>`).join('');
       p1.innerHTML = opts;
       p2.innerHTML = opts;
       if (state.players.length > 1) p2.selectedIndex = 1;
-      document.getElementById('match-sport').value = currentSport;
+      document.getElementById('match-sport').value = 'pingpong';
       document.getElementById('modal-match').classList.remove('hidden');
       document.getElementById('modal-match').classList.add('flex');
+    };
+
+    window.openDartsWinnerModal = function() {
+      const winnerSelect = document.getElementById('darts-winner');
+      winnerSelect.innerHTML = state.players
+        .map(p => `<option value="${p.id}">${p.avatar} ${p.name}</option>`)
+        .join('');
+      renderDartsParticipants();
+      document.getElementById('modal-darts-winner').classList.remove('hidden');
+      document.getElementById('modal-darts-winner').classList.add('flex');
+    };
+
+    window.renderDartsParticipants = function() {
+      const winnerId = Number(document.getElementById('darts-winner').value);
+      const box = document.getElementById('darts-participants-checkboxes');
+      const others = state.players.filter(p => Number(p.id) !== winnerId);
+
+      if (others.length === 0) {
+        box.innerHTML = `<p class="text-xs text-slate-400">Přidej v sekci Hráči alespoň jednoho dalšího hráče.</p>`;
+        return;
+      }
+
+      box.innerHTML = others.map(p => `
+        <label class="flex items-center gap-2 text-sm cursor-pointer">
+          <input type="checkbox" value="${p.id}" checked class="accent-amber-500">
+          <span>${p.avatar} ${p.name}</span>
+        </label>
+      `).join('');
+    };
+
+    window.saveDartsWinner = function(e) {
+      e.preventDefault();
+      const winnerId = Number(document.getElementById('darts-winner').value);
+      const losers = Array.from(document.querySelectorAll('#darts-participants-checkboxes input:checked'))
+        .map(c => Number(c.value))
+        .filter(id => id !== winnerId);
+
+      if (losers.length === 0) {
+        alert('Zaškrtni alespoň jednoho dalšího hráče, který se hry zúčastnil.');
+        return;
+      }
+
+      state.matches.push({
+        id: Date.now(),
+        type: 'darts-multi',
+        sport: 'darts',
+        winnerId,
+        losers,
+        date: new Date().toLocaleDateString('cs-CZ')
+      });
+
+      closeModal('modal-darts-winner');
+      saveState();
     };
    
     window.resetSportLeaderboard = function() {
