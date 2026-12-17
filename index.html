@@ -549,7 +549,24 @@
       document.getElementById('modal-match').classList.remove('hidden');
       document.getElementById('modal-match').classList.add('flex');
     };
+   
+    window.resetSportLeaderboard = function() {
+      const sportLabel = currentSport === 'darts' ? 'šipky' : 'stolní tenis';
+      const pin = prompt(`Zadej PIN kód pro vynulování žebříčku (${sportLabel}):`);
+      if (pin === null) return;
+      if (pin.trim() !== '5656') {
+        alert('Nesprávný PIN kód. Vynulování bylo zrušeno.');
+        return;
+      }
 
+      if (!confirm(`Opravdu chceš vynulovat všechny výsledky pro sport: ${sportLabel}? Tuto akci nelze vrátit.`)) {
+        return;
+      }
+
+      state.matches = state.matches.filter(m => m.sport !== currentSport);
+      saveState();
+    };
+    
     window.saveQuickMatch = function(e) {
       e.preventDefault();
       const sport = document.getElementById('match-sport').value;
