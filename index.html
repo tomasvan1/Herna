@@ -81,15 +81,14 @@
 
     <!-- SECTION: LEADERBOARDS -->
     <section id="tab-leaderboard" class="space-y-6">
-      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h2 class="text-2xl font-bold">Aktuální žebříčky</h2>
-          <p class="text-slate-400 text-sm">Přehled výher, proher a celkové úspěšnosti</p>
+     <div class="flex flex-wrap items-center gap-2">
+          <button onclick="resetSportLeaderboard()" class="bg-rose-950/70 hover:bg-rose-900 text-rose-200 border border-rose-700/60 font-semibold px-3.5 py-2 rounded-lg text-sm transition">
+            Vynulovat žebříček
+          </button>
+          <button onclick="openQuickMatchModal()" class="bg-amber-500 hover:bg-amber-400 text-slate-900 font-semibold px-4 py-2 rounded-lg text-sm transition shadow-lg shadow-amber-500/20">
+            + Zapsat rychlý zápas
+          </button>
         </div>
-        <button onclick="openQuickMatchModal()" class="bg-amber-500 hover:bg-amber-400 text-slate-900 font-semibold px-4 py-2 rounded-lg text-sm transition shadow-lg shadow-amber-500/20">
-          + Zapsat rychlý zápas
-        </button>
-      </div>
 
       <!-- Sport Toggle -->
       <div class="inline-flex bg-slate-800 p-1 rounded-xl border border-slate-700">
