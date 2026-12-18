@@ -376,10 +376,10 @@
 
     const defaultData = {
       players: [
-        { id: 1, name: 'Táta', avatar: '👨', sports: ['darts', 'pingpong'] },
-        { id: 2, name: 'Máma', avatar: '👩', sports: ['darts', 'pingpong'] },
-        { id: 3, name: 'Honza', avatar: '👦', sports: ['darts', 'pingpong'] },
-        { id: 4, name: 'Tereza', avatar: '👧', sports: ['darts', 'pingpong'] }
+        { id: 1, name: 'Táta', avatar: '👨', sports: ['darts', 'pingpong'], sportsNone: false },
+        { id: 2, name: 'Máma', avatar: '👩', sports: ['darts', 'pingpong'], sportsNone: false },
+        { id: 3, name: 'Honza', avatar: '👦', sports: ['darts', 'pingpong'], sportsNone: false },
+        { id: 4, name: 'Tereza', avatar: '👧', sports: ['darts', 'pingpong'], sportsNone: false }
       ],
       matches: [
         { id: 101, sport: 'darts', winnerId: 1, losers: [3], date: '15. 12. 2026' },
@@ -413,14 +413,35 @@
     let state = structuredClone(defaultData);
     let currentSport = 'pingpong';
 
+    function normalizePlayerSports(rawPlayer) {
+      if (rawPlayer && rawPlayer.sportsNone === true) return [];
+      if (Array.isArray(rawPlayer?.sports)) {
+        return rawPlayer.sports.filter(s => s === 'darts' || s === 'pingpong');
+      }
+      return ['darts', 'pingpong'];
+    }
+
+    function getPlayerSports(player) {
+      if (!player) return [];
+      if (player.sportsNone === true) return [];
+      if (Array.isArray(player.sports)) {
+        return player.sports.filter(s => s === 'darts' || s === 'pingpong');
+      }
+      return ['darts', 'pingpong'];
+    }
+
     function normalizeState(raw) {
       if (!raw || typeof raw !== 'object') return structuredClone(defaultData);
       return {
         players: Array.isArray(raw.players)
-          ? raw.players.map(p => ({
-              ...p,
-              sports: Array.isArray(p.sports) ? p.sports : ['darts', 'pingpong']
-            }))
+          ? raw.players.map(p => {
+              const sports = normalizePlayerSports(p);
+              return {
+                ...p,
+                sports,
+                sportsNone: sports.length === 0
+              };
+            })
           : [],
         matches: Array.isArray(raw.matches) ? raw.matches : [],
         tournaments: Array.isArray(raw.tournaments)
@@ -451,10 +472,7 @@
     }
 
     function getPlayersForSport(sport) {
-      return state.players.filter(p => {
-        const sports = Array.isArray(p.sports) ? p.sports : ['darts', 'pingpong'];
-        return sports.includes(sport);
-      });
+      return state.players.filter(p => getPlayerSports(p).includes(sport));
     }
 
     function getPlayerName(id) {
@@ -868,12 +886,13 @@
       const player = state.players.find(p => Number(p.id) === Number(playerId));
       if (!player) return;
 
-      const currentSports = Array.isArray(player.sports) ? [...player.sports] : ['darts', 'pingpong'];
+      const currentSports = [...getPlayerSports(player)];
       if (currentSports.includes(sport)) {
         player.sports = currentSports.filter(s => s !== sport);
       } else {
         player.sports = [...currentSports, sport];
       }
+      player.sportsNone = player.sports.length === 0;
 
       saveState();
     };
@@ -904,7 +923,8 @@
         id: Date.now(),
         name,
         avatar,
-        sports
+        sports,
+        sportsNone: sports.length === 0
       });
 
       input.value = '';
@@ -967,7 +987,7 @@
 
     function renderPlayers() {
       document.getElementById('players-grid').innerHTML = state.players.map(p => {
-        const playerSports = Array.isArray(p.sports) ? p.sports : ['darts', 'pingpong'];
+        const playerSports = getPlayerSports(p);
         const hasDarts = playerSports.includes('darts');
         const hasPingPong = playerSports.includes('pingpong');
         const isTournamentOnly = playerSports.length === 0;
