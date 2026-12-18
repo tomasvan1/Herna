@@ -7,7 +7,7 @@
   <link rel="icon" type="image/jpeg" href="logo_herna.jpeg">
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<style>
+  <style>
     body {
       font-family: 'Inter', sans-serif;
       background: radial-gradient(circle at top, #2e1b10 0%, #160d08 60%, #0f0805 100%);
@@ -81,14 +81,14 @@
 
     <!-- SECTION: LEADERBOARDS -->
     <section id="tab-leaderboard" class="space-y-6">
-   <div class="w-full sm:w-auto sm:ml-auto flex flex-wrap items-center justify-start sm:justify-end gap-2">
-          <button onclick="resetSportLeaderboard()" class="bg-rose-950/70 hover:bg-rose-900 text-rose-200 border border-rose-700/60 font-semibold px-3.5 py-2 rounded-lg text-sm transition">
-            Vynulovat žebříček
-          </button>
-          <button onclick="openQuickMatchModal()" class="bg-amber-500 hover:bg-amber-400 text-slate-900 font-semibold px-4 py-2 rounded-lg text-sm transition shadow-lg shadow-amber-500/20">
-            + Přidat zápas
-          </button>
-        </div>
+      <div class="w-full sm:w-auto sm:ml-auto flex flex-wrap items-center justify-start sm:justify-end gap-2">
+        <button onclick="resetSportLeaderboard()" class="bg-rose-950/70 hover:bg-rose-900 text-rose-200 border border-rose-700/60 font-semibold px-3.5 py-2 rounded-lg text-sm transition">
+          Vynulovat žebříček
+        </button>
+        <button onclick="openQuickMatchModal()" class="bg-amber-500 hover:bg-amber-400 text-slate-900 font-semibold px-4 py-2 rounded-lg text-sm transition shadow-lg shadow-amber-500/20">
+          + Přidat zápas
+        </button>
+      </div>
 
       <!-- Sport Toggle -->
       <div class="inline-flex bg-slate-800 p-1 rounded-xl border border-slate-700">
@@ -104,7 +104,7 @@
       <div class="bg-slate-800 rounded-2xl border border-slate-700 overflow-hidden shadow-xl">
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse">
-          <thead>
+            <thead>
               <tr id="leaderboard-head-row" class="bg-slate-900/50 text-slate-400 text-xs uppercase tracking-wider border-b border-slate-700">
                 <th class="py-4 px-6">Pořadí</th>
                 <th class="py-4 px-6">Hráč</th>
@@ -174,7 +174,7 @@
 
   </main>
 
- <!-- MODAL: Quick Match -->
+  <!-- MODAL: Quick Match -->
   <div id="modal-match" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
     <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl">
       <div class="flex justify-between items-center mb-4">
@@ -236,7 +236,7 @@
       </form>
     </div>
   </div>
-  
+
   <!-- MODAL: New Tournament -->
   <div id="modal-tournament" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
     <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl">
@@ -272,12 +272,10 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
     import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
 
-    // SEM VLOŽ ÚDAJE ZE SVÉHO FIREBASE PROJEKTU:
     const firebaseConfig = {
       apiKey: "AIzaSyDEttUPyUXpAOa8su_iZEyyBGOHIgJomQ4",
       authDomain: "herna-582cd.firebaseapp.com",
       databaseURL: "https://herna-582cd-default-rtdb.europe-west1.firebasedatabase.app",
-  projectId: "herna-582cd",
       projectId: "herna-582cd",
       storageBucket: "herna-582cd.firebasestorage.app",
       messagingSenderId: "578448045207",
@@ -286,17 +284,17 @@
 
     const defaultData = {
       players: [
-        { id: 1, name: 'Táta', avatar: '👨' },
-        { id: 2, name: 'Máma', avatar: '👩' },
-        { id: 3, name: 'Honza', avatar: '👦' },
-        { id: 4, name: 'Tereza', avatar: '👧' }
+        { id: 1, name: 'Táta', avatar: '👨', sports: ['darts', 'pingpong'] },
+        { id: 2, name: 'Máma', avatar: '👩', sports: ['darts', 'pingpong'] },
+        { id: 3, name: 'Honza', avatar: '👦', sports: ['darts', 'pingpong'] },
+        { id: 4, name: 'Tereza', avatar: '👧', sports: ['darts', 'pingpong'] }
       ],
       matches: [
-        { id: 101, sport: 'darts', p1: 1, p2: 3, s1: 3, s2: 1, date: '15. 12. 2026' },
-        { id: 102, sport: 'darts', p1: 2, p2: 4, s1: 2, s2: 3, date: '15. 12. 2026' },
-        { id: 103, sport: 'pingpong', p1: 3, p2: 1, s1: 11, s2: 7, date: '16. 12. 2026' },
-        { id: 104, sport: 'pingpong', p1: 4, p2: 2, s1: 11, s2: 9, date: '16. 12. 2026' },
-        { id: 105, sport: 'darts', p1: 1, p2: 4, s1: 3, s2: 2, date: '17. 12. 2026' }
+        { id: 101, sport: 'darts', winnerId: 1, losers: [3], date: '15. 12. 2026' },
+        { id: 102, sport: 'darts', winnerId: 4, losers: [2], date: '15. 12. 2026' },
+        { id: 103, type: 'pingpong-sets', sport: 'pingpong', p1: 3, p2: 1, setsScore: '2:0', date: '16. 12. 2026' },
+        { id: 104, type: 'pingpong-sets', sport: 'pingpong', p1: 4, p2: 2, setsScore: '2:1', date: '16. 12. 2026' },
+        { id: 105, sport: 'darts', winnerId: 1, losers: [4], date: '17. 12. 2026' }
       ],
       tournaments: [
         {
@@ -340,10 +338,11 @@
 
     function setBadge(text, ok) {
       const badge = document.getElementById('sync-badge');
+      if (!badge) return;
       badge.textContent = text;
       badge.className = ok
-        ? 'text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-        : 'text-[11px] px-2 py-0.5 rounded-full bg-slate-700 text-slate-300';
+        ? 'text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shrink-0'
+        : 'text-[11px] px-2 py-0.5 rounded-full bg-slate-700 text-slate-300 shrink-0';
     }
 
     function saveState() {
@@ -358,6 +357,20 @@
       const p = state.players.find(x => Number(x.id) === Number(id));
       return p ? `${p.avatar} ${p.name}` : 'Neznámý';
     }
+
+    window.openModal = function(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    };
+
+    window.closeModal = function(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    };
 
     window.switchTab = function(tab) {
       ['leaderboard', 'tournaments', 'players'].forEach(t => {
@@ -386,124 +399,6 @@
       }
       renderLeaderboard();
     };
-
-   function renderLeaderboard() {
-      const isDarts = currentSport === 'darts';
-      const thPoints = document.getElementById('th-points');
-      if (thPoints) thPoints.classList.toggle('hidden', isDarts);
-
-   const stats = {};
-      state.players
-        .filter(p => {
-          const sports = Array.isArray(p.sports) ? p.sports : ['darts', 'pingpong'];
-          return sports.includes(currentSport);
-        })
-        .forEach(p => {
-          stats[p.id] = { id: p.id, name: p.name, avatar: p.avatar, played: 0, wins: 0, losses: 0, points: 0 };
-        });
-
-      state.matches.filter(m => m.sport === currentSport).forEach(m => {
-        if (isDarts) {
-          if (stats[m.winnerId]) {
-            stats[m.winnerId].played++;
-            stats[m.winnerId].wins++;
-          }
-          if (Array.isArray(m.losers)) {
-            m.losers.forEach(lid => {
-              if (stats[lid] && Number(lid) !== Number(m.winnerId)) {
-                stats[lid].played++;
-                stats[lid].losses++;
-              }
-            });
-          }
-          return;
-        }
-
-        if (!stats[m.p1] || !stats[m.p2]) return;
-        stats[m.p1].played++;
-        stats[m.p2].played++;
-        if (m.s1 > m.s2) {
-          stats[m.p1].wins++;
-          stats[m.p1].points += 3;
-          stats[m.p2].losses++;
-        } else if (m.s2 > m.s1) {
-          stats[m.p2].wins++;
-          stats[m.p2].points += 3;
-          stats[m.p1].losses++;
-        } else {
-          stats[m.p1].points += 1;
-          stats[m.p2].points += 1;
-        }
-      });
-
-      const sorted = Object.values(stats).sort((a, b) => {
-        if (isDarts) {
-          const rateA = a.played > 0 ? a.wins / a.played : 0;
-          const rateB = b.played > 0 ? b.wins / b.played : 0;
-          return b.wins - a.wins || rateB - rateA || a.losses - b.losses;
-        }
-        return b.points - a.points || b.wins - a.wins;
-      });
-
-      const tbody = document.getElementById('leaderboard-body');
-      tbody.innerHTML = sorted.map((p, idx) => {
-        const winRate = p.played > 0 ? Math.round((p.wins / p.played) * 100) : 0;
-        const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}.`;
-        return `
-          <tr class="hover:bg-slate-700/30 transition">
-            <td class="py-4 px-6 font-bold text-lg">${medal}</td>
-            <td class="py-4 px-6 font-semibold">${p.avatar} ${p.name}</td>
-            <td class="py-4 px-6 text-center text-slate-300">${p.played}</td>
-            <td class="py-4 px-6 text-center text-emerald-400 font-semibold">${p.wins}</td>
-            <td class="py-4 px-6 text-center text-rose-400 font-semibold">${p.losses}</td>
-            <td class="py-4 px-6 text-center">
-              <div class="inline-flex items-center gap-2">
-                <div class="w-16 bg-slate-700 rounded-full h-2 overflow-hidden">
-                  <div class="bg-amber-500 h-full" style="width: ${winRate}%"></div>
-                </div>
-                <span class="text-xs text-slate-400">${winRate}%</span>
-              </div>
-            </td>
-            ${isDarts ? '' : `<td class="py-4 px-6 text-right font-bold text-amber-400">${p.points} b</td>`}
-          </tr>
-        `;
-      }).join('');
-
-      const recent = state.matches.filter(m => m.sport === currentSport).slice(-6).reverse();
-      document.getElementById('recent-matches').innerHTML = recent.map(m => {
-        if (isDarts) {
-          const losersText = Array.isArray(m.losers) ? m.losers.map(id => getPlayerName(id)).join(', ') : '';
-          return `
-            <div class="bg-slate-800 border border-slate-700 rounded-xl p-4 flex flex-col gap-2">
-              <div class="flex justify-between text-xs text-slate-400">
-                <span>🎯 Šipky</span>
-                <span>${m.date}</span>
-              </div>
-              <div class="text-sm mt-1">
-                <span class="text-emerald-400 font-bold">🏆 ${getPlayerName(m.winnerId)}</span>
-              </div>
-              <div class="text-xs text-slate-400 truncate">
-                Prohry: ${losersText}
-              </div>
-            </div>
-          `;
-        }
-
-        return `
-          <div class="bg-slate-800 border border-slate-700 rounded-xl p-4 flex flex-col gap-2">
-            <div class="flex justify-between text-xs text-slate-400">
-              <span>🏓 Stolní tenis</span>
-              <span>${m.date}</span>
-            </div>
-            <div class="flex justify-between items-center text-sm font-semibold mt-1">
-              <span class="${m.s1 > m.s2 ? 'text-emerald-400' : 'text-slate-300'}">${getPlayerName(m.p1)}</span>
-              <span class="bg-slate-900 px-3 py-1 rounded-lg font-mono text-amber-400">${m.s1} : ${m.s2}</span>
-              <span class="${m.s2 > m.s1 ? 'text-emerald-400' : 'text-slate-300'}">${getPlayerName(m.p2)}</span>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
 
     function getPingPongSetResult(setsScore) {
       switch (setsScore) {
@@ -643,7 +538,138 @@
       }).join('');
     }
 
-function renderPlayers() {
+    window.openQuickMatchModal = function() {
+      if (currentSport === 'darts') {
+        const winnerSelect = document.getElementById('darts-winner');
+        if (winnerSelect && state.players.length > 0) {
+          winnerSelect.innerHTML = state.players.map(p => `<option value="${p.id}">${p.avatar} ${p.name}</option>`).join('');
+          renderDartsParticipants();
+        }
+        openModal('modal-darts-winner');
+        return;
+      }
+
+      const ppPlayers = state.players.filter(p => {
+        const sports = Array.isArray(p.sports) ? p.sports : ['darts', 'pingpong'];
+        return sports.includes('pingpong');
+      });
+      const pool = ppPlayers.length >= 2 ? ppPlayers : state.players;
+      const p1Select = document.getElementById('match-p1');
+      const p2Select = document.getElementById('match-p2');
+      p1Select.innerHTML = pool.map(p => `<option value="${p.id}">${p.avatar} ${p.name}</option>`).join('');
+      p2Select.innerHTML = pool.map((p, i) => `<option value="${p.id}" ${i === 1 ? 'selected' : ''}>${p.avatar} ${p.name}</option>`).join('');
+      document.getElementById('match-sets-score').value = '2:0';
+      openModal('modal-match');
+    };
+
+    window.renderDartsParticipants = function() {
+      const winnerId = Number(document.getElementById('darts-winner')?.value);
+      const container = document.getElementById('darts-participants-checkboxes');
+      if (!container) return;
+      const dartPlayers = state.players.filter(p => {
+        const sports = Array.isArray(p.sports) ? p.sports : ['darts', 'pingpong'];
+        return sports.includes('darts') && Number(p.id) !== winnerId;
+      });
+      container.innerHTML = dartPlayers.map(p => `
+        <label class="flex items-center gap-2 text-sm cursor-pointer">
+          <input type="checkbox" value="${p.id}" checked class="darts-loser-cb accent-amber-500">
+          <span>${p.avatar} ${p.name}</span>
+        </label>
+      `).join('');
+    };
+
+    window.saveDartsWinner = function(e) {
+      e.preventDefault();
+      const winnerId = Number(document.getElementById('darts-winner').value);
+      const losers = Array.from(document.querySelectorAll('.darts-loser-cb:checked')).map(cb => Number(cb.value));
+      state.matches.push({
+        id: Date.now(),
+        sport: 'darts',
+        winnerId,
+        losers,
+        date: new Date().toLocaleDateString('cs-CZ')
+      });
+      closeModal('modal-darts-winner');
+      setLeaderboardSport('darts');
+      saveState();
+    };
+
+    window.saveQuickMatch = function(e) {
+      e.preventDefault();
+      const sport = document.getElementById('match-sport').value;
+      const p1 = Number(document.getElementById('match-p1').value);
+      const p2 = Number(document.getElementById('match-p2').value);
+      const setsScore = document.getElementById('match-sets-score').value;
+      if (p1 === p2) {
+        alert('Vyberte dva různé hráče!');
+        return;
+      }
+      state.matches.push({
+        id: Date.now(),
+        type: 'pingpong-sets',
+        sport,
+        p1,
+        p2,
+        setsScore,
+        date: new Date().toLocaleDateString('cs-CZ')
+      });
+      closeModal('modal-match');
+      setLeaderboardSport(sport);
+      saveState();
+    };
+
+    window.resetSportLeaderboard = function() {
+      const pin = prompt('Zadej PIN pro vynulování žebříčku:');
+      if (pin !== '5656') {
+        if (pin !== null) alert('Nesprávný PIN.');
+        return;
+      }
+      state.matches = state.matches.filter(m => m.sport !== currentSport);
+      saveState();
+    };
+
+    window.togglePlayerSport = function(playerId, sport) {
+      const player = state.players.find(p => Number(p.id) === Number(playerId));
+      if (!player) return;
+
+      const currentSports = Array.isArray(player.sports) ? [...player.sports] : ['darts', 'pingpong'];
+      if (currentSports.includes(sport)) {
+        player.sports = currentSports.filter(s => s !== sport);
+      } else {
+        player.sports = [...currentSports, sport];
+      }
+
+      saveState();
+    };
+
+    window.removePlayer = function(playerId) {
+      state.players = state.players.filter(p => Number(p.id) !== Number(playerId));
+      saveState();
+    };
+
+    window.addPlayer = function(e) {
+      e.preventDefault();
+      const input = document.getElementById('new-player-name');
+      const name = input.value.trim();
+      if (!name) return;
+
+      const sports = [];
+      if (document.getElementById('new-player-darts')?.checked) sports.push('darts');
+      if (document.getElementById('new-player-pingpong')?.checked) sports.push('pingpong');
+
+      const avatars = ['🧑', '🧔', '👱‍♀️', '👵', '👴', '🧒', '😎'];
+      state.players.push({
+        id: Date.now(),
+        name,
+        avatar: avatars[Math.floor(Math.random() * avatars.length)],
+        sports: sports.length > 0 ? sports : ['darts', 'pingpong']
+      });
+
+      input.value = '';
+      saveState();
+    };
+
+    function renderPlayers() {
       document.getElementById('players-grid').innerHTML = state.players.map(p => {
         const playerSports = Array.isArray(p.sports) ? p.sports : ['darts', 'pingpong'];
         const hasDarts = playerSports.includes('darts');
@@ -677,177 +703,31 @@ function renderPlayers() {
       }).join('');
     }
 
-    function renderAll() {
-      renderLeaderboard();
-      renderTournaments();
-      renderPlayers();
-    }
-
-    window.addPlayer = function(e) {
-      e.preventDefault();
-      const input = document.getElementById('new-player-name');
-      const name = input.value.trim();
-      if (!name) return;
-
-      const sports = [];
-      if (document.getElementById('new-player-darts')?.checked) sports.push('darts');
-      if (document.getElementById('new-player-pingpong')?.checked) sports.push('pingpong');
-
-      const avatars = ['🧑', '🧔', '👱‍♀️', '👵', '👴', '🧒', '😎'];
-      state.players.push({
-        id: Date.now(),
-        name,
-        avatar: avatars[Math.floor(Math.random() * avatars.length)],
-        sports: sports.length > 0 ? sports : ['darts', 'pingpong']
-      });
-
-      input.value = '';
-      saveState();
-    };
-
-    window.removePlayer = function(id) {
-      if (confirm('Opravdu chcete tohoto hráče odebrat?')) {
-        state.players = state.players.filter(p => p.id !== id);
-        saveState();
-      }
-    };
-
-    window.openQuickMatchModal = function() {
-      if (currentSport === 'darts') {
-        openDartsWinnerModal();
-        return;
-      }
-      const p1 = document.getElementById('match-p1');
-      const p2 = document.getElementById('match-p2');
-      const opts = state.players.map(p => `<option value="${p.id}">${p.avatar} ${p.name}</option>`).join('');
-      p1.innerHTML = opts;
-      p2.innerHTML = opts;
-      if (state.players.length > 1) p2.selectedIndex = 1;
-      document.getElementById('match-sport').value = 'pingpong';
-      document.getElementById('modal-match').classList.remove('hidden');
-      document.getElementById('modal-match').classList.add('flex');
-    };
-
-    window.openDartsWinnerModal = function() {
-      const winnerSelect = document.getElementById('darts-winner');
-      winnerSelect.innerHTML = state.players
-        .map(p => `<option value="${p.id}">${p.avatar} ${p.name}</option>`)
-        .join('');
-      renderDartsParticipants();
-      document.getElementById('modal-darts-winner').classList.remove('hidden');
-      document.getElementById('modal-darts-winner').classList.add('flex');
-    };
-
-    window.renderDartsParticipants = function() {
-      const winnerId = Number(document.getElementById('darts-winner').value);
-      const box = document.getElementById('darts-participants-checkboxes');
-      const others = state.players.filter(p => Number(p.id) !== winnerId);
-
-      if (others.length === 0) {
-        box.innerHTML = `<p class="text-xs text-slate-400">Přidej v sekci Hráči alespoň jednoho dalšího hráče.</p>`;
-        return;
-      }
-
-      box.innerHTML = others.map(p => `
-        <label class="flex items-center gap-2 text-sm cursor-pointer">
-          <input type="checkbox" value="${p.id}" checked class="accent-amber-500">
-          <span>${p.avatar} ${p.name}</span>
-        </label>
-      `).join('');
-    };
-
-    window.saveDartsWinner = function(e) {
-      e.preventDefault();
-      const winnerId = Number(document.getElementById('darts-winner').value);
-      const losers = Array.from(document.querySelectorAll('#darts-participants-checkboxes input:checked'))
-        .map(c => Number(c.value))
-        .filter(id => id !== winnerId);
-
-      if (losers.length === 0) {
-        alert('Zaškrtni alespoň jednoho dalšího hráče, který se hry zúčastnil.');
-        return;
-      }
-
-      state.matches.push({
-        id: Date.now(),
-        type: 'darts-multi',
-        sport: 'darts',
-        winnerId,
-        losers,
-        date: new Date().toLocaleDateString('cs-CZ')
-      });
-
-      closeModal('modal-darts-winner');
-      saveState();
-    };
-   
-    window.resetSportLeaderboard = function() {
-      const sportLabel = currentSport === 'darts' ? 'šipky' : 'stolní tenis';
-      const pin = prompt(`Zadej PIN kód pro vynulování žebříčku (${sportLabel}):`);
-      if (pin === null) return;
-      if (pin.trim() !== '5656') {
-        alert('Nesprávný PIN kód. Vynulování bylo zrušeno.');
-        return;
-      }
-
-      if (!confirm(`Opravdu chceš vynulovat všechny výsledky pro sport: ${sportLabel}? Tuto akci nelze vrátit.`)) {
-        return;
-      }
-
-      state.matches = state.matches.filter(m => m.sport !== currentSport);
-      saveState();
-    };
-    
-    window.saveQuickMatch = function(e) {
-      e.preventDefault();
-      const sport = document.getElementById('match-sport').value;
-      const p1 = Number(document.getElementById('match-p1').value);
-      const p2 = Number(document.getElementById('match-p2').value);
-      const setsScore = document.getElementById('match-sets-score').value;
-      if (p1 === p2) {
-        alert('Vyberte dva různé hráče!');
-        return;
-      }
-      state.matches.push({
-        id: Date.now(),
-        type: 'pingpong-sets',
-        sport,
-        p1,
-        p2,
-        setsScore,
-        date: new Date().toLocaleDateString('cs-CZ')
-      });
-      closeModal('modal-match');
-      setLeaderboardSport(sport);
-      saveState();
-    };
-
     window.openNewTournamentModal = function() {
-      const box = document.getElementById('t-players-checkboxes');
-      box.innerHTML = state.players.map(p => `
+      const container = document.getElementById('t-players-checkboxes');
+      container.innerHTML = state.players.map(p => `
         <label class="flex items-center gap-2 text-sm cursor-pointer">
-          <input type="checkbox" value="${p.id}" checked class="accent-emerald-500">
+          <input type="checkbox" value="${p.id}" checked class="t-player-cb accent-emerald-500">
           <span>${p.avatar} ${p.name}</span>
         </label>
       `).join('');
-      document.getElementById('modal-tournament').classList.remove('hidden');
-      document.getElementById('modal-tournament').classList.add('flex');
+      openModal('modal-tournament');
     };
 
     window.createTournament = function(e) {
       e.preventDefault();
       const name = document.getElementById('t-name').value.trim();
       const sport = document.getElementById('t-sport').value;
-      const checked = Array.from(document.querySelectorAll('#t-players-checkboxes input:checked')).map(c => Number(c.value));
-      if (checked.length < 2) {
-        alert('Vyberte alespoň 2 hráče.');
+      const participants = Array.from(document.querySelectorAll('.t-player-cb:checked')).map(cb => Number(cb.value));
+      if (!name || participants.length < 2) {
+        alert('Zadej název a vyber alespoň 2 hráče.');
         return;
       }
       const fixtures = [];
       let fid = 1;
-      for (let i = 0; i < checked.length; i++) {
-        for (let j = i + 1; j < checked.length; j++) {
-          fixtures.push({ id: fid++, p1: checked[i], p2: checked[j], s1: null, s2: null, played: false });
+      for (let i = 0; i < participants.length; i++) {
+        for (let j = i + 1; j < participants.length; j++) {
+          fixtures.push({ id: fid++, p1: participants[i], p2: participants[j], s1: null, s2: null, played: false });
         }
       }
       state.tournaments.push({
@@ -855,92 +735,72 @@ function renderPlayers() {
         name,
         sport,
         status: 'active',
-        participants: checked,
+        participants,
         fixtures
       });
+      document.getElementById('t-name').value = '';
       closeModal('modal-tournament');
       saveState();
     };
 
-    window.saveTournamentMatch = function(tid, fid) {
-      const s1Val = document.getElementById(`t-${tid}-f-${fid}-s1`).value;
-      const s2Val = document.getElementById(`t-${tid}-f-${fid}-s2`).value;
-      if (s1Val === '' || s2Val === '') return;
-      const s1 = Number(s1Val);
-      const s2 = Number(s2Val);
-
-      const t = state.tournaments.find(x => x.id === tid);
-      const f = t.fixtures.find(x => x.id === fid);
-      f.s1 = s1;
-      f.s2 = s2;
-      f.played = true;
-
-      state.matches.push({
-        id: Date.now(),
-        sport: t.sport,
-        p1: f.p1,
-        p2: f.p2,
-        s1, s2,
-        date: new Date().toLocaleDateString('cs-CZ')
-      });
-
-      saveState();
-    };
-
-    window.deleteTournament = function(id) {
-      if (confirm('Smazat tento turnaj? (Odehrané zápasy zůstanou v celkovém žebříčku)')) {
-        state.tournaments = state.tournaments.filter(t => t.id !== id);
-        saveState();
+    function renderTournaments() {
+      const el = document.getElementById('tournaments-list');
+      if (!el) return;
+      if (!state.tournaments.length) {
+        el.innerHTML = `<div class="bg-slate-800 border border-slate-700 rounded-xl p-6 text-sm text-slate-400">Zatím nejsou vytvořeny žádné turnaje.</div>`;
+        return;
       }
-    };
+      el.innerHTML = state.tournaments.map(t => `
+        <div class="bg-slate-800 border border-slate-700 rounded-2xl p-6 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h4 class="text-lg font-bold text-amber-400">${t.name}</h4>
+            <span class="text-xs px-2.5 py-1 rounded-full bg-slate-900 text-slate-300">${t.sport === 'darts' ? '🎯 Šipky' : '🏓 Stolní tenis'}</span>
+          </div>
+          <p class="text-xs text-slate-400">Účastníci: ${t.participants.map(id => getPlayerName(id)).join(', ')}</p>
+          <p class="text-xs text-slate-400">Odehráno zápasů: ${t.fixtures.filter(f => f.played).length} / ${t.fixtures.length}</p>
+        </div>
+      `).join('');
+    }
 
-    window.togglePlayerSport = function(playerId, sport) {
-      const player = state.players.find(p => Number(p.id) === Number(playerId));
-      if (!player) return;
+    function renderAll() {
+      renderLeaderboard();
+      renderTournaments();
+      renderPlayers();
+    }
 
-      const currentSports = Array.isArray(player.sports) ? [...player.sports] : ['darts', 'pingpong'];
-      if (currentSports.includes(sport)) {
-        player.sports = currentSports.filter(s => s !== sport);
-      } else {
-        player.sports = [...currentSports, sport];
-      }
-
-      saveState();
-    };
-
-    window.closeModal = function(id) {
-      document.getElementById(id).classList.add('hidden');
-      document.getElementById(id).classList.remove('flex');
-    };
-
-    // Init
     const savedLocal = localStorage.getItem('familyGameRoom');
     if (savedLocal) {
-      state = normalizeState(JSON.parse(savedLocal));
+      try {
+        state = normalizeState(JSON.parse(savedLocal));
+      } catch (_) {}
     }
-    renderAll();
 
     if (isFirebaseConfigured) {
       try {
         const app = initializeApp(firebaseConfig);
         const db = getDatabase(app);
-        dbRef = ref(db, 'familyGameRoom');
-        setBadge('Živá synchronizace', true);
-
+        dbRef = ref(db, 'sportClubKovarna');
         onValue(dbRef, (snapshot) => {
-          if (snapshot.exists()) {
-            state = normalizeState(snapshot.val());
+          const val = snapshot.val();
+          if (val) {
+            state = normalizeState(val);
             localStorage.setItem('familyGameRoom', JSON.stringify(state));
-            renderAll();
           } else {
             set(dbRef, state);
           }
+          setBadge('Firebase online', true);
+          renderAll();
+        }, () => {
+          setBadge('Lokální režim', false);
+          renderAll();
         });
-      } catch (err) {
-        setBadge('Chyba Firebase', false);
+      } catch (_) {
+        setBadge('Lokální režim', false);
+        renderAll();
       }
     } else {
       setBadge('Lokální režim', false);
+      renderAll();
     }
   </script>
 </body>
