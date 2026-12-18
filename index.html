@@ -160,6 +160,23 @@
               <span>🏓 Stolní tenis</span>
             </label>
           </div>
+          <select id="new-player-avatar" aria-label="Avatar hráče" class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-amber-500">
+            <option value="👨">👨</option>
+            <option value="👩">👩</option>
+            <option value="👦">👦</option>
+            <option value="👧">👧</option>
+            <option value="🧑" selected>🧑</option>
+            <option value="🧔">🧔</option>
+            <option value="👱‍♀️">👱‍♀️</option>
+            <option value="👵">👵</option>
+            <option value="👴">👴</option>
+            <option value="😎">😎</option>
+            <option value="🦊">🦊</option>
+            <option value="🐺">🐺</option>
+            <option value="🦉">🦉</option>
+            <option value="🎯">🎯</option>
+            <option value="🏓">🏓</option>
+          </select>
           <div class="flex gap-2 flex-1 sm:flex-initial">
             <input type="text" id="new-player-name" placeholder="Jméno hráče..." required class="bg-slate-800 border border-slate-700 rounded-lg px-4 py-2 text-sm focus:outline-none focus:border-amber-500 flex-1 sm:w-52">
             <button type="submit" class="bg-amber-500 hover:bg-amber-400 text-slate-900 font-semibold px-4 py-2 rounded-lg text-sm transition whitespace-nowrap">
@@ -267,7 +284,28 @@
       </form>
     </div>
   </div>
-
+  
+  <!-- MODAL: Change Avatar -->
+  <div id="modal-avatar" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-sm w-full p-6 shadow-2xl">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-lg font-bold">Změnit avatar hráče</h3>
+        <button onclick="closeModal('modal-avatar')" class="text-slate-400 hover:text-white text-xl">&times;</button>
+      </div>
+      <form onsubmit="savePlayerAvatar(event)" class="space-y-4">
+        <input type="hidden" id="avatar-player-id">
+        <div id="avatar-picker-grid" class="grid grid-cols-5 gap-2"></div>
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Nebo vlastní emotikon</label>
+          <input type="text" id="avatar-custom-input" maxlength="8" placeholder="např. 🦁" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-center text-lg focus:outline-none focus:border-amber-500">
+        </div>
+        <button type="submit" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-900 font-bold py-2.5 rounded-lg text-sm transition">
+          Uložit avatar
+        </button>
+      </form>
+    </div>
+  </div>
+  
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
     import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
@@ -669,6 +707,8 @@
       saveState();
     };
 
+   const PLAYER_AVATARS = ['👨', '👩', '👦', '👧', '🧑', '🧔', '👱‍♀️', '👵', '👴', '😎', '🦊', '🐺', '🦉', '🎯', '🏓'];
+
     window.addPlayer = function(e) {
       e.preventDefault();
       const input = document.getElementById('new-player-name');
@@ -679,11 +719,11 @@
       if (document.getElementById('new-player-darts')?.checked) sports.push('darts');
       if (document.getElementById('new-player-pingpong')?.checked) sports.push('pingpong');
 
-      const avatars = ['🧑', '🧔', '👱‍♀️', '👵', '👴', '🧒', '😎'];
+      const avatar = document.getElementById('new-player-avatar')?.value || '🧑';
       state.players.push({
         id: Date.now(),
         name,
-        avatar: avatars[Math.floor(Math.random() * avatars.length)],
+        avatar,
         sports: sports.length > 0 ? sports : ['darts', 'pingpong']
       });
 
@@ -691,7 +731,69 @@
       saveState();
     };
 
-    function renderPlayers() {
+      input.value = '';
+      saveState();
+    };
+
+    window.openAvatarModal = function(playerId) {
+      const player = state.players.find(p => Number(p.id) === Number(playerId));
+      if (!player) return;
+
+      document.getElementById('avatar-player-id').value = player.id;
+      const customInput = document.getElementById('avatar-custom-input');
+      customInput.value = player.avatar || '';
+
+      const grid = document.getElementById('avatar-picker-grid');
+      grid.innerHTML = PLAYER_AVATARS.map(emoji => {
+        const active = player.avatar === emoji;
+        return `
+          <button
+            type="button"
+            onclick="selectAvatarPreset('${emoji}')"
+            class="h-11 rounded-xl border text-xl flex items-center justify-center transition ${active ? 'bg-amber-500/25 border-amber-500' : 'bg-slate-900 border-slate-700 hover:border-amber-500/60'}">
+            ${emoji}
+          </button>
+        `;
+      }).join('');
+
+      openModal('modal-avatar');
+    };
+
+    window.selectAvatarPreset = function(emoji) {
+      document.getElementById('avatar-custom-input').value = emoji;
+      const playerId = Number(document.getElementById('avatar-player-id').value);
+      const player = state.players.find(p => Number(p.id) === playerId);
+      if (player) {
+        const grid = document.getElementById('avatar-picker-grid');
+        grid.innerHTML = PLAYER_AVATARS.map(item => {
+          const active = item === emoji;
+          return `
+            <button
+              type="button"
+              onclick="selectAvatarPreset('${item}')"
+              class="h-11 rounded-xl border text-xl flex items-center justify-center transition ${active ? 'bg-amber-500/25 border-amber-500' : 'bg-slate-900 border-slate-700 hover:border-amber-500/60'}">
+              ${item}
+            </button>
+          `;
+        }).join('');
+      }
+    };
+
+    window.savePlayerAvatar = function(e) {
+      e.preventDefault();
+      const playerId = Number(document.getElementById('avatar-player-id').value);
+      const avatar = document.getElementById('avatar-custom-input').value.trim();
+      if (!avatar) return;
+
+      const player = state.players.find(p => Number(p.id) === playerId);
+      if (!player) return;
+
+      player.avatar = avatar;
+      closeModal('modal-avatar');
+      saveState();
+    };
+    
+   function renderPlayers() {
       document.getElementById('players-grid').innerHTML = state.players.map(p => {
         const playerSports = Array.isArray(p.sports) ? p.sports : ['darts', 'pingpong'];
         const hasDarts = playerSports.includes('darts');
@@ -701,7 +803,13 @@
           <div class="bg-slate-800 border border-slate-700 rounded-xl p-4 flex flex-col justify-between gap-3">
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-3">
-                <span class="text-2xl">${p.avatar}</span>
+                <button
+                  type="button"
+                  onclick="openAvatarModal(${p.id})"
+                  title="Změnit avatar"
+                  class="text-2xl w-10 h-10 rounded-xl bg-slate-900 border border-slate-700 hover:border-amber-500 flex items-center justify-center transition">
+                  ${p.avatar}
+                </button>
                 <span class="font-semibold">${p.name}</span>
               </div>
               <button onclick="removePlayer(${p.id})" class="text-slate-500 hover:text-rose-400 text-xs">Odebrat</button>
