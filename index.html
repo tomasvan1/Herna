@@ -90,7 +90,7 @@
         </button>
       </div>
 
-    <!-- Sport Toggle -->
+      <!-- Sport Toggle -->
       <div class="inline-flex bg-slate-800 p-1 rounded-xl border border-slate-700">
         <button onclick="setLeaderboardSport('pingpong')" id="btn-sport-pingpong" class="px-5 py-2 rounded-lg text-sm font-semibold bg-amber-500 text-slate-900 transition">
           🏓 Stolní tenis
@@ -284,7 +284,7 @@
       </form>
     </div>
   </div>
-  
+
   <!-- MODAL: Change Avatar -->
   <div id="modal-avatar" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
     <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-sm w-full p-6 shadow-2xl">
@@ -305,7 +305,7 @@
       </form>
     </div>
   </div>
-  
+
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
     import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
@@ -319,6 +319,8 @@
       messagingSenderId: "578448045207",
       appId: "1:578448045207:web:f7ffdaa276e3f527d8e5d2"
     };
+
+    const PLAYER_AVATARS = ['👨', '👩', '👦', '👧', '🧑', '🧔', '👱‍♀️', '👵', '👴', '😎', '🦊', '🐺', '🦉', '🎯', '🏓'];
 
     const defaultData = {
       players: [
@@ -397,7 +399,7 @@
         return sports.includes(sport);
       });
     }
-    
+
     function getPlayerName(id) {
       const p = state.players.find(x => Number(x.id) === Number(id));
       return p ? `${p.avatar} ${p.name}` : 'Neznámý';
@@ -466,14 +468,9 @@
       if (thPoints) thPoints.classList.toggle('hidden', isDarts);
 
       const stats = {};
-      state.players
-        .filter(p => {
-          const sports = Array.isArray(p.sports) ? p.sports : ['darts', 'pingpong'];
-          return sports.includes(currentSport);
-        })
-        .forEach(p => {
-          stats[p.id] = { id: p.id, name: p.name, avatar: p.avatar, played: 0, wins: 0, losses: 0, points: 0 };
-        });
+      getPlayersForSport(currentSport).forEach(p => {
+        stats[p.id] = { id: p.id, name: p.name, avatar: p.avatar, played: 0, wins: 0, losses: 0, points: 0 };
+      });
 
       state.matches.filter(m => m.sport === currentSport).forEach(m => {
         if (isDarts) {
@@ -587,7 +584,6 @@
       if (currentSport === 'darts') {
         const dartPlayers = getPlayersForSport('darts');
         const winnerSelect = document.getElementById('darts-winner');
-        const container = document.getElementById('darts-participants-checkboxes');
 
         if (!dartPlayers.length) {
           alert('Pro šipky zatím není přiřazen žádný hráč.');
@@ -707,8 +703,6 @@
       saveState();
     };
 
-   const PLAYER_AVATARS = ['👨', '👩', '👦', '👧', '🧑', '🧔', '👱‍♀️', '👵', '👴', '😎', '🦊', '🐺', '🦉', '🎯', '🏓'];
-
     window.addPlayer = function(e) {
       e.preventDefault();
       const input = document.getElementById('new-player-name');
@@ -726,10 +720,6 @@
         avatar,
         sports: sports.length > 0 ? sports : ['darts', 'pingpong']
       });
-
-      input.value = '';
-      saveState();
-    };
 
       input.value = '';
       saveState();
@@ -761,22 +751,18 @@
 
     window.selectAvatarPreset = function(emoji) {
       document.getElementById('avatar-custom-input').value = emoji;
-      const playerId = Number(document.getElementById('avatar-player-id').value);
-      const player = state.players.find(p => Number(p.id) === playerId);
-      if (player) {
-        const grid = document.getElementById('avatar-picker-grid');
-        grid.innerHTML = PLAYER_AVATARS.map(item => {
-          const active = item === emoji;
-          return `
-            <button
-              type="button"
-              onclick="selectAvatarPreset('${item}')"
-              class="h-11 rounded-xl border text-xl flex items-center justify-center transition ${active ? 'bg-amber-500/25 border-amber-500' : 'bg-slate-900 border-slate-700 hover:border-amber-500/60'}">
-              ${item}
-            </button>
-          `;
-        }).join('');
-      }
+      const grid = document.getElementById('avatar-picker-grid');
+      grid.innerHTML = PLAYER_AVATARS.map(item => {
+        const active = item === emoji;
+        return `
+          <button
+            type="button"
+            onclick="selectAvatarPreset('${item}')"
+            class="h-11 rounded-xl border text-xl flex items-center justify-center transition ${active ? 'bg-amber-500/25 border-amber-500' : 'bg-slate-900 border-slate-700 hover:border-amber-500/60'}">
+            ${item}
+          </button>
+        `;
+      }).join('');
     };
 
     window.savePlayerAvatar = function(e) {
@@ -785,15 +771,15 @@
       const avatar = document.getElementById('avatar-custom-input').value.trim();
       if (!avatar) return;
 
-      const player = state.players.find(p => Number(p.id) === playerId);
+      const player = state.players.find(p => Number(p.id) === Number(playerId));
       if (!player) return;
 
       player.avatar = avatar;
       closeModal('modal-avatar');
       saveState();
     };
-    
-   function renderPlayers() {
+
+    function renderPlayers() {
       document.getElementById('players-grid').innerHTML = state.players.map(p => {
         const playerSports = Array.isArray(p.sports) ? p.sports : ['darts', 'pingpong'];
         const hasDarts = playerSports.includes('darts');
