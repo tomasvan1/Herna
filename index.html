@@ -626,12 +626,19 @@ function renderPlayers() {
       const input = document.getElementById('new-player-name');
       const name = input.value.trim();
       if (!name) return;
+
+      const sports = [];
+      if (document.getElementById('new-player-darts')?.checked) sports.push('darts');
+      if (document.getElementById('new-player-pingpong')?.checked) sports.push('pingpong');
+
       const avatars = ['🧑', '🧔', '👱‍♀️', '👵', '👴', '🧒', '😎'];
       state.players.push({
         id: Date.now(),
         name,
-        avatar: avatars[Math.floor(Math.random() * avatars.length)]
+        avatar: avatars[Math.floor(Math.random() * avatars.length)],
+        sports: sports.length > 0 ? sports : ['darts', 'pingpong']
       });
+
       input.value = '';
       saveState();
     };
