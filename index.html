@@ -353,6 +353,13 @@
       renderAll();
     }
 
+    function getPlayersForSport(sport) {
+      return state.players.filter(p => {
+        const sports = Array.isArray(p.sports) ? p.sports : ['darts', 'pingpong'];
+        return sports.includes(sport);
+      });
+    }
+    
     function getPlayerName(id) {
       const p = state.players.find(x => Number(x.id) === Number(id));
       return p ? `${p.avatar} ${p.name}` : 'Neznámý';
@@ -540,24 +547,39 @@
 
     window.openQuickMatchModal = function() {
       if (currentSport === 'darts') {
+        const dartPlayers = getPlayersForSport('darts');
         const winnerSelect = document.getElementById('darts-winner');
-        if (winnerSelect && state.players.length > 0) {
-          winnerSelect.innerHTML = state.players.map(p => `<option value="${p.id}">${p.avatar} ${p.name}</option>`).join('');
-          renderDartsParticipants();
+        const container = document.getElementById('darts-participants-checkboxes');
+
+        if (!dartPlayers.length) {
+          alert('Pro šipky zatím není přiřazen žádný hráč.');
+          return;
         }
+
+        if (winnerSelect) {
+          winnerSelect.innerHTML = dartPlayers
+            .map(p => `<option value="${p.id}">${p.avatar} ${p.name}</option>`)
+            .join('');
+        }
+        renderDartsParticipants();
         openModal('modal-darts-winner');
         return;
       }
 
-      const ppPlayers = state.players.filter(p => {
-        const sports = Array.isArray(p.sports) ? p.sports : ['darts', 'pingpong'];
-        return sports.includes('pingpong');
-      });
-      const pool = ppPlayers.length >= 2 ? ppPlayers : state.players;
+      const ppPlayers = getPlayersForSport('pingpong');
+      if (ppPlayers.length < 2) {
+        alert('Pro stolní tenis potřebuješ alespoň 2 přiřazené hráče.');
+        return;
+      }
+
       const p1Select = document.getElementById('match-p1');
       const p2Select = document.getElementById('match-p2');
-      p1Select.innerHTML = pool.map(p => `<option value="${p.id}">${p.avatar} ${p.name}</option>`).join('');
-      p2Select.innerHTML = pool.map((p, i) => `<option value="${p.id}" ${i === 1 ? 'selected' : ''}>${p.avatar} ${p.name}</option>`).join('');
+      p1Select.innerHTML = ppPlayers
+        .map(p => `<option value="${p.id}">${p.avatar} ${p.name}</option>`)
+        .join('');
+      p2Select.innerHTML = ppPlayers
+        .map((p, i) => `<option value="${p.id}" ${i === 1 ? 'selected' : ''}>${p.avatar} ${p.name}</option>`)
+        .join('');
       document.getElementById('match-sets-score').value = '2:0';
       openModal('modal-match');
     };
@@ -566,16 +588,16 @@
       const winnerId = Number(document.getElementById('darts-winner')?.value);
       const container = document.getElementById('darts-participants-checkboxes');
       if (!container) return;
-      const dartPlayers = state.players.filter(p => {
-        const sports = Array.isArray(p.sports) ? p.sports : ['darts', 'pingpong'];
-        return sports.includes('darts') && Number(p.id) !== winnerId;
-      });
-      container.innerHTML = dartPlayers.map(p => `
-        <label class="flex items-center gap-2 text-sm cursor-pointer">
-          <input type="checkbox" value="${p.id}" checked class="darts-loser-cb accent-amber-500">
-          <span>${p.avatar} ${p.name}</span>
-        </label>
-      `).join('');
+
+      const dartPlayers = getPlayersForSport('darts').filter(p => Number(p.id) !== winnerId);
+      container.innerHTML = dartPlayers.length
+        ? dartPlayers.map(p => `
+            <label class="flex items-center gap-2 text-sm cursor-pointer">
+              <input type="checkbox" value="${p.id}" checked class="darts-loser-cb accent-amber-500">
+              <span>${p.avatar} ${p.name}</span>
+            </label>
+          `).join('')
+        : '<p class="text-xs text-slate-400">Žádní další hráči přiřazení k šipkám.</p>';
     };
 
     window.saveDartsWinner = function(e) {
