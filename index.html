@@ -147,7 +147,7 @@
       <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h2 class="text-2xl font-bold">Členové Sport Club Kovárna</h2>
-          <p class="text-slate-400 text-sm">Správa hráčů zapojených do herny</p>
+          <p class="text-slate-400 text-sm">Správa hráčů zapojených do herny (lze přidat i hráče jen na turnaj)</p>
         </div>
         <form onsubmit="addPlayer(event)" class="flex flex-wrap items-center gap-3 w-full sm:w-auto">
           <div class="flex items-center gap-3 bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs sm:text-sm">
@@ -364,7 +364,12 @@
     function normalizeState(raw) {
       if (!raw || typeof raw !== 'object') return structuredClone(defaultData);
       return {
-        players: Array.isArray(raw.players) ? raw.players : [],
+        players: Array.isArray(raw.players)
+          ? raw.players.map(p => ({
+              ...p,
+              sports: Array.isArray(p.sports) ? p.sports : ['darts', 'pingpong']
+            }))
+          : [],
         matches: Array.isArray(raw.matches) ? raw.matches : [],
         tournaments: Array.isArray(raw.tournaments)
           ? raw.tournaments.map(t => ({
@@ -718,7 +723,7 @@
         id: Date.now(),
         name,
         avatar,
-        sports: sports.length > 0 ? sports : ['darts', 'pingpong']
+        sports
       });
 
       input.value = '';
@@ -784,6 +789,7 @@
         const playerSports = Array.isArray(p.sports) ? p.sports : ['darts', 'pingpong'];
         const hasDarts = playerSports.includes('darts');
         const hasPingPong = playerSports.includes('pingpong');
+        const isTournamentOnly = playerSports.length === 0;
 
         return `
           <div class="bg-slate-800 border border-slate-700 rounded-xl p-4 flex flex-col justify-between gap-3">
@@ -814,6 +820,7 @@
                 🏓 Stolní tenis: ${hasPingPong ? 'Ano' : 'Ne'}
               </button>
             </div>
+            ${isTournamentOnly ? '<span class="text-[11px] text-slate-400">Jen turnaje (mimo žebříčky)</span>' : ''}
           </div>
         `;
       }).join('');
