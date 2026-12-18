@@ -231,6 +231,57 @@
     </div>
   </div>
 
+  <!-- MODAL: Edit Match -->
+  <div id="modal-edit-match" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex justify-between items-center mb-4">
+        <h3 id="edit-match-title" class="text-lg font-bold">Upravit zápas</h3>
+        <button onclick="closeModal('modal-edit-match')" class="text-slate-400 hover:text-white text-xl">&times;</button>
+      </div>
+      <form onsubmit="saveEditedMatch(event)" class="space-y-4">
+        <input type="hidden" id="edit-match-id">
+        <input type="hidden" id="edit-match-sport">
+
+        <div id="edit-pingpong-fields" class="space-y-4 hidden">
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1">Hráč 1</label>
+              <select id="edit-match-p1" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-amber-500"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1">Hráč 2</label>
+              <select id="edit-match-p2" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-amber-500"></select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Výsledek v setech (Hráč 1 : Hráč 2)</label>
+            <select id="edit-match-sets-score" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-amber-500">
+              <option value="2:0">2 : 0 (vyhrál Hráč 1 – 3 b / 0 b)</option>
+              <option value="2:1">2 : 1 (vyhrál Hráč 1 – 2 b / 1 b)</option>
+              <option value="1:2">1 : 2 (vyhrál Hráč 2 – 1 b / 2 b)</option>
+              <option value="0:2">0 : 2 (vyhrál Hráč 2 – 0 b / 3 b)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="edit-darts-fields" class="space-y-4 hidden">
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Vítěz hry</label>
+            <select id="edit-darts-winner" onchange="renderEditDartsParticipants()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-amber-500"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-2">Ostatní hráči, kteří hráli (prohra)</label>
+            <div id="edit-darts-participants-checkboxes" class="space-y-2 max-h-48 overflow-y-auto bg-slate-900 p-3 rounded-lg border border-slate-700"></div>
+          </div>
+        </div>
+
+        <button type="submit" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-900 font-bold py-2.5 rounded-lg text-sm transition">
+          Uložit změny
+        </button>
+      </form>
+    </div>
+  </div>
+
   <!-- MODAL: Darts Winner -->
   <div id="modal-darts-winner" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
     <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl">
@@ -320,6 +371,7 @@
       appId: "1:578448045207:web:f7ffdaa276e3f527d8e5d2"
     };
 
+    const ADMIN_PIN = '5656';
     const PLAYER_AVATARS = ['👨', '👩', '👦', '👧', '🧑', '🧔', '👱‍♀️', '👵', '👴', '😎', '🦊', '🐺', '🦉', '🎯', '🏓'];
 
     const defaultData = {
@@ -546,13 +598,30 @@
 
       const recent = state.matches.filter(m => m.sport === currentSport).slice(-6).reverse();
       document.getElementById('recent-matches').innerHTML = recent.map(m => {
+        const actionsHtml = `
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              onclick="openEditMatchModal(${m.id})"
+              class="text-xs px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-amber-400 hover:border-amber-500 transition">
+              Upravit
+            </button>
+            <button
+              type="button"
+              onclick="deleteMatch(${m.id})"
+              class="text-xs px-2 py-0.5 rounded bg-rose-950/60 border border-rose-800/60 text-rose-300 hover:bg-rose-900 transition">
+              Smazat
+            </button>
+          </div>
+        `;
+
         if (isDarts) {
           const losersText = Array.isArray(m.losers) ? m.losers.map(id => getPlayerName(id)).join(', ') : '';
           return `
             <div class="bg-slate-800 border border-slate-700 rounded-xl p-4 flex flex-col gap-2">
-              <div class="flex justify-between text-xs text-slate-400">
-                <span>🎯 Šipky</span>
-                <span>${m.date}</span>
+              <div class="flex justify-between items-center gap-2 text-xs text-slate-400">
+                <span>🎯 Šipky · ${m.date}</span>
+                ${actionsHtml}
               </div>
               <div class="text-sm mt-1">
                 <span class="text-emerald-400 font-bold">🏆 ${getPlayerName(m.winnerId)}</span>
@@ -571,19 +640,125 @@
 
         return `
           <div class="bg-slate-800 border border-slate-700 rounded-xl p-4 flex flex-col gap-2">
-            <div class="flex justify-between text-xs text-slate-400">
-              <span>🏓 Stolní tenis</span>
-              <span>${m.date}</span>
+            <div class="flex justify-between items-center gap-2 text-xs text-slate-400">
+              <span>🏓 Stolní tenis · ${m.date}</span>
+              ${actionsHtml}
             </div>
-            <div class="flex justify-between items-center text-sm font-semibold mt-1">
-              <span class="${p1Highlight}">${getPlayerName(m.p1)}</span>
-              <span class="bg-slate-900 px-3 py-1 rounded-lg font-mono text-amber-400">${setText}</span>
-              <span class="${p2Highlight}">${getPlayerName(m.p2)}</span>
+            <div class="flex justify-between items-center text-sm font-semibold mt-1 gap-2">
+              <span class="${p1Highlight} truncate">${getPlayerName(m.p1)}</span>
+              <span class="bg-slate-900 px-3 py-1 rounded-lg font-mono text-amber-400 shrink-0">${setText}</span>
+              <span class="${p2Highlight} truncate text-right">${getPlayerName(m.p2)}</span>
             </div>
           </div>
         `;
       }).join('');
     }
+
+    window.deleteMatch = function(matchId) {
+      if (!confirm('Opravdu chceš tento zápas smazat?')) return;
+      state.matches = state.matches.filter(m => Number(m.id) !== Number(matchId));
+      saveState();
+    };
+
+    window.openEditMatchModal = function(matchId) {
+      const match = state.matches.find(m => Number(m.id) === Number(matchId));
+      if (!match) return;
+
+      document.getElementById('edit-match-id').value = match.id;
+      document.getElementById('edit-match-sport').value = match.sport;
+
+      const ppFields = document.getElementById('edit-pingpong-fields');
+      const dartsFields = document.getElementById('edit-darts-fields');
+      const title = document.getElementById('edit-match-title');
+
+      if (match.sport === 'darts') {
+        title.textContent = '🎯 Upravit zápas šipek';
+        ppFields.classList.add('hidden');
+        dartsFields.classList.remove('hidden');
+
+        const dartPlayers = getPlayersForSport('darts');
+        const pool = dartPlayers.length ? dartPlayers : state.players;
+        const winnerSelect = document.getElementById('edit-darts-winner');
+        winnerSelect.innerHTML = pool
+          .map(p => `<option value="${p.id}" ${Number(p.id) === Number(match.winnerId) ? 'selected' : ''}>${p.avatar} ${p.name}</option>`)
+          .join('');
+
+        renderEditDartsParticipants(Array.isArray(match.losers) ? match.losers.map(Number) : []);
+      } else {
+        title.textContent = '🏓 Upravit zápas stolního tenisu';
+        dartsFields.classList.add('hidden');
+        ppFields.classList.remove('hidden');
+
+        const ppPlayers = getPlayersForSport('pingpong');
+        const pool = ppPlayers.length >= 2 ? ppPlayers : state.players;
+        const p1Select = document.getElementById('edit-match-p1');
+        const p2Select = document.getElementById('edit-match-p2');
+
+        p1Select.innerHTML = pool
+          .map(p => `<option value="${p.id}" ${Number(p.id) === Number(match.p1) ? 'selected' : ''}>${p.avatar} ${p.name}</option>`)
+          .join('');
+        p2Select.innerHTML = pool
+          .map(p => `<option value="${p.id}" ${Number(p.id) === Number(match.p2) ? 'selected' : ''}>${p.avatar} ${p.name}</option>`)
+          .join('');
+
+        document.getElementById('edit-match-sets-score').value = match.setsScore || '2:0';
+      }
+
+      openModal('modal-edit-match');
+    };
+
+    window.renderEditDartsParticipants = function(presetLosers = null) {
+      const winnerId = Number(document.getElementById('edit-darts-winner')?.value);
+      const container = document.getElementById('edit-darts-participants-checkboxes');
+      if (!container) return;
+
+      const matchId = Number(document.getElementById('edit-match-id')?.value);
+      const existingMatch = state.matches.find(m => Number(m.id) === matchId);
+      const selectedLosers = presetLosers ?? (Array.isArray(existingMatch?.losers) ? existingMatch.losers.map(Number) : []);
+
+      const dartPlayers = getPlayersForSport('darts').filter(p => Number(p.id) !== winnerId);
+      container.innerHTML = dartPlayers.length
+        ? dartPlayers.map(p => `
+            <label class="flex items-center gap-2 text-sm cursor-pointer">
+              <input type="checkbox" value="${p.id}" ${selectedLosers.includes(Number(p.id)) ? 'checked' : ''} class="edit-darts-loser-cb accent-amber-500">
+              <span>${p.avatar} ${p.name}</span>
+            </label>
+          `).join('')
+        : '<p class="text-xs text-slate-400">Žádní další hráči přiřazení k šipkám.</p>';
+    };
+
+    window.saveEditedMatch = function(e) {
+      e.preventDefault();
+      const matchId = Number(document.getElementById('edit-match-id').value);
+      const sport = document.getElementById('edit-match-sport').value;
+      const match = state.matches.find(m => Number(m.id) === matchId);
+      if (!match) return;
+
+      if (sport === 'darts') {
+        const winnerId = Number(document.getElementById('edit-darts-winner').value);
+        const losers = Array.from(document.querySelectorAll('.edit-darts-loser-cb:checked'))
+          .map(cb => Number(cb.value))
+          .filter(id => id !== winnerId);
+
+        match.winnerId = winnerId;
+        match.losers = losers;
+      } else {
+        const p1 = Number(document.getElementById('edit-match-p1').value);
+        const p2 = Number(document.getElementById('edit-match-p2').value);
+        const setsScore = document.getElementById('edit-match-sets-score').value;
+        if (p1 === p2) {
+          alert('Vyberte dva různé hráče!');
+          return;
+        }
+        match.p1 = p1;
+        match.p2 = p2;
+        match.setsScore = setsScore;
+        match.type = 'pingpong-sets';
+      }
+
+      closeModal('modal-edit-match');
+      saveState();
+    };
 
     window.openQuickMatchModal = function() {
       if (currentSport === 'darts') {
@@ -681,7 +856,7 @@
 
     window.resetSportLeaderboard = function() {
       const pin = prompt('Zadej PIN pro vynulování žebříčku:');
-      if (pin !== '5656') {
+      if (pin !== ADMIN_PIN) {
         if (pin !== null) alert('Nesprávný PIN.');
         return;
       }
@@ -704,6 +879,12 @@
     };
 
     window.removePlayer = function(playerId) {
+      const player = state.players.find(p => Number(p.id) === Number(playerId));
+      const pin = prompt(`Zadej PIN pro smazání hráče ${player ? player.name : ''}:`);
+      if (pin !== ADMIN_PIN) {
+        if (pin !== null) alert('Nesprávný PIN.');
+        return;
+      }
       state.players = state.players.filter(p => Number(p.id) !== Number(playerId));
       saveState();
     };
