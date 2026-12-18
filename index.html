@@ -505,79 +505,138 @@
       }).join('');
     }
 
-    function renderTournaments() {
-      const container = document.getElementById('tournaments-list');
-      if (state.tournaments.length === 0) {
-        container.innerHTML = `<div class="bg-slate-800 border border-slate-700 rounded-2xl p-8 text-center text-slate-400">Zatím tu nejsou žádné turnaje. Vytvořte první!</div>`;
-        return;
+    function getPingPongSetResult(setsScore) {
+      switch (setsScore) {
+        case '2:0':
+          return { p1Win: true, p2Win: false, p1Points: 3, p2Points: 0, label: '2 : 0' };
+        case '2:1':
+          return { p1Win: true, p2Win: false, p1Points: 2, p2Points: 1, label: '2 : 1' };
+        case '1:2':
+          return { p1Win: false, p2Win: true, p1Points: 1, p2Points: 2, label: '1 : 2' };
+        case '0:2':
+          return { p1Win: false, p2Win: true, p1Points: 0, p2Points: 3, label: '0 : 2' };
+        default:
+          return null;
       }
+    }
 
-      container.innerHTML = state.tournaments.slice().reverse().map(t => {
-        const playedCount = t.fixtures.filter(f => f.played).length;
-        const totalCount = t.fixtures.length;
-        const progress = totalCount > 0 ? Math.round((playedCount / totalCount) * 100) : 0;
+    function renderLeaderboard() {
+      const isDarts = currentSport === 'darts';
+      const thPoints = document.getElementById('th-points');
+      if (thPoints) thPoints.classList.toggle('hidden', isDarts);
 
-        const tStats = {};
-        t.participants.forEach(pid => tStats[pid] = { id: pid, wins: 0, pts: 0 });
-        t.fixtures.filter(f => f.played).forEach(f => {
-          if (!tStats[f.p1] || !tStats[f.p2]) return;
-          if (f.s1 > f.s2) { tStats[f.p1].wins++; tStats[f.p1].pts += 3; }
-          else if (f.s2 > f.s1) { tStats[f.p2].wins++; tStats[f.p2].pts += 3; }
-          else { tStats[f.p1].pts += 1; tStats[f.p2].pts += 1; }
+      const stats = {};
+      state.players
+        .filter(p => {
+          const sports = Array.isArray(p.sports) ? p.sports : ['darts', 'pingpong'];
+          return sports.includes(currentSport);
+        })
+        .forEach(p => {
+          stats[p.id] = { id: p.id, name: p.name, avatar: p.avatar, played: 0, wins: 0, losses: 0, points: 0 };
         });
-        const tSorted = Object.values(tStats).sort((a, b) => b.pts - a.pts);
+
+      state.matches.filter(m => m.sport === currentSport).forEach(m => {
+        if (isDarts) {
+          if (stats[m.winnerId]) {
+            stats[m.winnerId].played++;
+            stats[m.winnerId].wins++;
+          }
+          if (Array.isArray(m.losers)) {
+            m.losers.forEach(lid => {
+              if (stats[lid] && Number(lid) !== Number(m.winnerId)) {
+                stats[lid].played++;
+                stats[lid].losses++;
+              }
+            });
+          }
+          return;
+        }
+
+        const res = getPingPongSetResult(m.setsScore);
+        if (!res || !stats[m.p1] || !stats[m.p2]) return;
+
+        stats[m.p1].played++;
+        stats[m.p2].played++;
+        stats[m.p1].points += res.p1Points;
+        stats[m.p2].points += res.p2Points;
+
+        if (res.p1Win) {
+          stats[m.p1].wins++;
+          stats[m.p2].losses++;
+        } else if (res.p2Win) {
+          stats[m.p2].wins++;
+          stats[m.p1].losses++;
+        }
+      });
+
+      const sorted = Object.values(stats).sort((a, b) => {
+        if (isDarts) {
+          const rateA = a.played > 0 ? a.wins / a.played : 0;
+          const rateB = b.played > 0 ? b.wins / b.played : 0;
+          return b.wins - a.wins || rateB - rateA || a.losses - b.losses;
+        }
+        return b.points - a.points || b.wins - a.wins;
+      });
+
+      const tbody = document.getElementById('leaderboard-body');
+      tbody.innerHTML = sorted.map((p, idx) => {
+        const winRate = p.played > 0 ? Math.round((p.wins / p.played) * 100) : 0;
+        const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}.`;
+        return `
+          <tr class="hover:bg-slate-700/30 transition">
+            <td class="py-4 px-6 font-bold text-lg">${medal}</td>
+            <td class="py-4 px-6 font-semibold">${p.avatar} ${p.name}</td>
+            <td class="py-4 px-6 text-center text-slate-300">${p.played}</td>
+            <td class="py-4 px-6 text-center text-emerald-400 font-semibold">${p.wins}</td>
+            <td class="py-4 px-6 text-center text-rose-400 font-semibold">${p.losses}</td>
+            <td class="py-4 px-6 text-center">
+              <div class="inline-flex items-center gap-2">
+                <div class="w-16 bg-slate-700 rounded-full h-2 overflow-hidden">
+                  <div class="bg-amber-500 h-full" style="width: ${winRate}%"></div>
+                </div>
+                <span class="text-xs text-slate-400">${winRate}%</span>
+              </div>
+            </td>
+            ${isDarts ? '' : `<td class="py-4 px-6 text-right font-bold text-amber-400">${p.points} b</td>`}
+          </tr>
+        `;
+      }).join('');
+
+      const recent = state.matches.filter(m => m.sport === currentSport).slice(-6).reverse();
+      document.getElementById('recent-matches').innerHTML = recent.map(m => {
+        if (isDarts) {
+          const losersText = Array.isArray(m.losers) ? m.losers.map(id => getPlayerName(id)).join(', ') : '';
+          return `
+            <div class="bg-slate-800 border border-slate-700 rounded-xl p-4 flex flex-col gap-2">
+              <div class="flex justify-between text-xs text-slate-400">
+                <span>🎯 Šipky</span>
+                <span>${m.date}</span>
+              </div>
+              <div class="text-sm mt-1">
+                <span class="text-emerald-400 font-bold">🏆 ${getPlayerName(m.winnerId)}</span>
+              </div>
+              <div class="text-xs text-slate-400 truncate">
+                Prohry: ${losersText}
+              </div>
+            </div>
+          `;
+        }
+
+        const res = getPingPongSetResult(m.setsScore);
+        const setText = res ? res.label : (m.setsScore || '0 : 0');
+        const p1Highlight = res?.p1Win ? 'text-emerald-400' : 'text-slate-300';
+        const p2Highlight = res?.p2Win ? 'text-emerald-400' : 'text-slate-300';
 
         return `
-          <div class="bg-slate-800 border border-slate-700 rounded-2xl p-6 shadow-xl space-y-5">
-            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-slate-700 pb-4">
-              <div>
-                <div class="flex items-center gap-2">
-                  <span class="text-xs font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-900 text-amber-400">
-                    ${t.sport === 'darts' ? '🎯 Šipky' : '🏓 Stolní tenis'}
-                  </span>
-                  <span class="text-xs text-slate-400">${playedCount}/${totalCount} zápasů odehráno</span>
-                </div>
-                <h3 class="text-xl font-bold mt-1">${t.name}</h3>
-              </div>
-              <button onclick="deleteTournament(${t.id})" class="text-xs text-rose-400 hover:text-rose-300">Smazat turnaj</button>
+          <div class="bg-slate-800 border border-slate-700 rounded-xl p-4 flex flex-col gap-2">
+            <div class="flex justify-between text-xs text-slate-400">
+              <span>🏓 Stolní tenis</span>
+              <span>${m.date}</span>
             </div>
-
-            <div class="w-full bg-slate-900 rounded-full h-2">
-              <div class="bg-emerald-500 h-2 rounded-full transition-all" style="width: ${progress}%"></div>
-            </div>
-
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <div class="lg:col-span-2 space-y-2">
-                <h4 class="text-xs font-semibold uppercase text-slate-400 tracking-wider mb-3">Rozpis zápasů</h4>
-                ${t.fixtures.map(f => `
-                  <div class="flex items-center justify-between bg-slate-900/60 border border-slate-700/70 rounded-xl px-4 py-2.5 text-sm">
-                    <span class="w-1/3 truncate font-medium ${f.played && f.s1 > f.s2 ? 'text-emerald-400' : ''}">${getPlayerName(f.p1)}</span>
-                    ${f.played ? `
-                      <span class="bg-slate-800 px-3 py-1 rounded font-mono font-bold text-amber-400">${f.s1} : ${f.s2}</span>
-                    ` : `
-                      <div class="flex items-center gap-1">
-                        <input type="number" min="0" id="t-${t.id}-f-${f.id}-s1" class="w-12 bg-slate-800 border border-slate-600 rounded px-1 py-0.5 text-center text-xs" placeholder="0">
-                        <span class="text-slate-500">:</span>
-                        <input type="number" min="0" id="t-${t.id}-f-${f.id}-s2" class="w-12 bg-slate-800 border border-slate-600 rounded px-1 py-0.5 text-center text-xs" placeholder="0">
-                        <button onclick="saveTournamentMatch(${t.id}, ${f.id})" class="ml-1 bg-emerald-500 hover:bg-emerald-400 text-slate-900 text-xs font-bold px-2 py-1 rounded">✓</button>
-                      </div>
-                    `}
-                    <span class="w-1/3 truncate text-right font-medium ${f.played && f.s2 > f.s1 ? 'text-emerald-400' : ''}">${getPlayerName(f.p2)}</span>
-                  </div>
-                `).join('')}
-              </div>
-
-              <div class="bg-slate-900/60 border border-slate-700/70 rounded-xl p-4 h-fit">
-                <h4 class="text-xs font-semibold uppercase text-slate-400 tracking-wider mb-3">Průběžné pořadí</h4>
-                <div class="space-y-2 text-sm">
-                  ${tSorted.map((row, idx) => `
-                    <div class="flex justify-between items-center py-1 border-b border-slate-800 last:border-0">
-                      <span>${idx + 1}. ${getPlayerName(row.id)}</span>
-                      <span class="font-bold text-amber-400">${row.pts} b</span>
-                    </div>
-                  `).join('')}
-                </div>
-              </div>
+            <div class="flex justify-between items-center text-sm font-semibold mt-1">
+              <span class="${p1Highlight}">${getPlayerName(m.p1)}</span>
+              <span class="bg-slate-900 px-3 py-1 rounded-lg font-mono text-amber-400">${setText}</span>
+              <span class="${p2Highlight}">${getPlayerName(m.p2)}</span>
             </div>
           </div>
         `;
