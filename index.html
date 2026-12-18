@@ -174,19 +174,18 @@
 
   </main>
 
-  <!-- MODAL: Quick Match -->
+ <!-- MODAL: Quick Match -->
   <div id="modal-match" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
     <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl">
       <div class="flex justify-between items-center mb-4">
-        <h3 class="text-lg font-bold">Zapsat výsledek zápasu</h3>
+        <h3 class="text-lg font-bold">🏓 Zapsat zápas stolního tenisu</h3>
         <button onclick="closeModal('modal-match')" class="text-slate-400 hover:text-white text-xl">&times;</button>
       </div>
       <form onsubmit="saveQuickMatch(event)" class="space-y-4">
         <div>
           <label class="block text-xs font-medium text-slate-400 mb-1">Sport</label>
           <select id="match-sport" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-amber-500">
-            <option value="darts">🎯 Šipky</option>
-            <option value="pingpong">🏓 Stolní tenis</option>
+            <option value="pingpong" selected>🏓 Stolní tenis</option>
           </select>
         </div>
         <div class="grid grid-cols-2 gap-4">
@@ -199,15 +198,14 @@
             <select id="match-p2" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-amber-500"></select>
           </div>
         </div>
-        <div class="grid grid-cols-2 gap-4">
-          <div>
-            <label class="block text-xs font-medium text-slate-400 mb-1">Skóre Hráč 1</label>
-            <input type="number" id="match-s1" min="0" value="3" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-center font-bold focus:outline-none focus:border-amber-500">
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-slate-400 mb-1">Skóre Hráč 2</label>
-            <input type="number" id="match-s2" min="0" value="1" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-center font-bold focus:outline-none focus:border-amber-500">
-          </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Výsledek v setech (Hráč 1 : Hráč 2)</label>
+          <select id="match-sets-score" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-amber-500">
+            <option value="2:0">2 : 0 (vyhrál Hráč 1 – 3 b / 0 b)</option>
+            <option value="2:1">2 : 1 (vyhrál Hráč 1 – 2 b / 1 b)</option>
+            <option value="1:2">1 : 2 (vyhrál Hráč 2 – 1 b / 2 b)</option>
+            <option value="0:2">0 : 2 (vyhrál Hráč 2 – 0 b / 3 b)</option>
+          </select>
         </div>
         <button type="submit" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-900 font-bold py-2.5 rounded-lg text-sm transition mt-2">
           Uložit zápas
@@ -746,15 +744,18 @@ function renderPlayers() {
       const sport = document.getElementById('match-sport').value;
       const p1 = Number(document.getElementById('match-p1').value);
       const p2 = Number(document.getElementById('match-p2').value);
-      const s1 = Number(document.getElementById('match-s1').value);
-      const s2 = Number(document.getElementById('match-s2').value);
+      const setsScore = document.getElementById('match-sets-score').value;
       if (p1 === p2) {
         alert('Vyberte dva různé hráče!');
         return;
       }
       state.matches.push({
         id: Date.now(),
-        sport, p1, p2, s1, s2,
+        type: 'pingpong-sets',
+        sport,
+        p1,
+        p2,
+        setsScore,
         date: new Date().toLocaleDateString('cs-CZ')
       });
       closeModal('modal-match');
