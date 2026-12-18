@@ -90,13 +90,13 @@
         </button>
       </div>
 
-      <!-- Sport Toggle -->
+    <!-- Sport Toggle -->
       <div class="inline-flex bg-slate-800 p-1 rounded-xl border border-slate-700">
-        <button onclick="setLeaderboardSport('darts')" id="btn-sport-darts" class="px-5 py-2 rounded-lg text-sm font-semibold bg-amber-500 text-slate-900 transition">
-          🎯 Šipky
-        </button>
-        <button onclick="setLeaderboardSport('pingpong')" id="btn-sport-pingpong" class="px-5 py-2 rounded-lg text-sm font-semibold text-slate-400 hover:text-white transition">
+        <button onclick="setLeaderboardSport('pingpong')" id="btn-sport-pingpong" class="px-5 py-2 rounded-lg text-sm font-semibold bg-amber-500 text-slate-900 transition">
           🏓 Stolní tenis
+        </button>
+        <button onclick="setLeaderboardSport('darts')" id="btn-sport-darts" class="px-5 py-2 rounded-lg text-sm font-semibold text-slate-400 hover:text-white transition">
+          🎯 Šipky
         </button>
       </div>
 
@@ -319,7 +319,7 @@
     let dbRef = null;
 
     let state = structuredClone(defaultData);
-    let currentSport = 'darts';
+    let currentSport = 'pingpong';
 
     function normalizeState(raw) {
       if (!raw || typeof raw !== 'object') return structuredClone(defaultData);
