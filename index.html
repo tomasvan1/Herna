@@ -14,7 +14,6 @@
       color: #f6e7d8;
     }
 
-    /* Přemapování původních studených barev (slate) na teplé hnědé */
     .bg-slate-900 { background-color: #160d08 !important; }
     .bg-slate-900\/50 { background-color: rgba(22, 13, 8, 0.55) !important; }
     .bg-slate-900\/60 { background-color: rgba(22, 13, 8, 0.65) !important; }
@@ -29,13 +28,11 @@
     .border-slate-600 { border-color: #4f2f1e !important; }
     .divide-slate-700\/50 > :not([hidden]) ~ :not([hidden]) { border-color: #3d2518 !important; }
 
-    /* Teplejší texty */
     .text-slate-100 { color: #f6e7d8 !important; }
     .text-slate-300 { color: #dec3aa !important; }
     .text-slate-400 { color: #b8967a !important; }
     .text-slate-500 { color: #8c6a50 !important; }
 
-    /* Měděné zvýraznění tlačítek a aktivní záložky */
     .bg-amber-500 { background-color: #c87533 !important; }
     .hover\:bg-amber-400:hover { background-color: #da8b47 !important; }
     .text-amber-400 { color: #e29552 !important; }
@@ -90,7 +87,6 @@
         </button>
       </div>
 
-      <!-- Sport Toggle -->
       <div class="inline-flex bg-slate-800 p-1 rounded-xl border border-slate-700">
         <button onclick="setLeaderboardSport('pingpong')" id="btn-sport-pingpong" class="px-5 py-2 rounded-lg text-sm font-semibold bg-amber-500 text-slate-900 transition">
           🏓 Stolní tenis
@@ -100,7 +96,6 @@
         </button>
       </div>
 
-      <!-- Leaderboard Table -->
       <div class="bg-slate-800 rounded-2xl border border-slate-700 overflow-hidden shadow-xl">
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse">
@@ -120,7 +115,6 @@
         </div>
       </div>
 
-      <!-- Recent Matches -->
       <div class="mt-8">
         <h3 class="text-lg font-semibold mb-4">Poslední odehrané zápasy</h3>
         <div id="recent-matches" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
@@ -427,41 +421,68 @@
     let state = structuredClone(defaultData);
     let currentSport = 'pingpong';
 
+    function toArray(val) {
+      if (Array.isArray(val)) return val;
+      if (val && typeof val === 'object') return Object.values(val);
+      return [];
+    }
+
     function normalizePlayerSports(rawPlayer) {
       if (rawPlayer && rawPlayer.sportsNone === true) return [];
-      const rawSports = Array.isArray(rawPlayer?.sports)
-        ? rawPlayer.sports
-        : (rawPlayer?.sports && typeof rawPlayer.sports === 'object' ? Object.values(rawPlayer.sports) : ['darts', 'pingpong']);
+      const rawSports = rawPlayer && Object.prototype.hasOwnProperty.call(rawPlayer, 'sports')
+        ? toArray(rawPlayer.sports)
+        : ['darts', 'pingpong'];
       return rawSports.filter(s => s === 'darts' || s === 'pingpong');
     }
 
     function getPlayerSports(player) {
       if (!player) return [];
       if (player.sportsNone === true) return [];
-      const rawSports = Array.isArray(player.sports)
-        ? player.sports
-        : (player.sports && typeof player.sports === 'object' ? Object.values(player.sports) : ['darts', 'pingpong']);
+      const rawSports = Object.prototype.hasOwnProperty.call(player, 'sports')
+        ? toArray(player.sports)
+        : ['darts', 'pingpong'];
       return rawSports.filter(s => s === 'darts' || s === 'pingpong');
     }
 
     function normalizeState(raw) {
       if (!raw || typeof raw !== 'object') return structuredClone(defaultData);
+      const rawPlayers = toArray(raw.players);
+      const rawMatches = toArray(raw.matches);
+      const rawTournaments = toArray(raw.tournaments);
+
       return {
-        players: Array.isArray(raw.players)
-          ? raw.players.map(p => {
-              const sports = normalizePlayerSports(p);
-              return { ...p, sports, sportsNone: sports.length === 0 };
-            })
-          : [],
-        matches: Array.isArray(raw.matches) ? raw.matches : [],
-        tournaments: Array.isArray(raw.tournaments)
-          ? raw.tournaments.map(t => ({
-              ...t,
-              participants: Array.isArray(t.participants) ? t.participants : [],
-              fixtures: Array.isArray(t.fixtures) ? t.fixtures : [],
-              dartsFormat: t.dartsFormat || null
-            }))
-          : []
+        players: rawPlayers.map((p, idx) => {
+          const sports = normalizePlayerSports(p);
+          return {
+            id: p?.id ?? idx + 1,
+            name: String(p?.name || 'Hráč'),
+            avatar: String(p?.avatar || '🧑'),
+            sports,
+            sportsNone: sports.length === 0
+          };
+        }),
+        matches: rawMatches.filter(Boolean),
+        tournaments: rawTournaments.filter(Boolean).map(t => ({
+          ...t,
+          participants: toArray(t.participants).map(Number),
+          fixtures: toArray(t.fixtures),
+          dartsFormat: t.dartsFormat ? {
+            mode: t.dartsFormat.mode === '501' ? '501' : '301',
+            useGroups: Boolean(t.dartsFormat.useGroups),
+            currentStage: t.dartsFormat.currentStage || 'final',
+            groups: {
+              A: toArray(t.dartsFormat.groups?.A).map(Number),
+              B: toArray(t.dartsFormat.groups?.B).map(Number)
+            },
+            results: {
+              groupA: t.dartsFormat.results?.groupA ? toArray(t.dartsFormat.results.groupA).map(Number) : null,
+              groupB: t.dartsFormat.results?.groupB ? toArray(t.dartsFormat.results.groupB).map(Number) : null,
+              final: t.dartsFormat.results?.final ? toArray(t.dartsFormat.results.final).map(Number) : null
+            },
+            finalists: toArray(t.dartsFormat.finalists).map(Number),
+            standings: toArray(t.dartsFormat.standings).map(Number)
+          } : null
+        }))
       };
     }
 
@@ -474,17 +495,28 @@
         : 'text-[11px] px-2 py-0.5 rounded-full bg-slate-700 text-slate-300 shrink-0';
     }
 
-    function saveState() {
-      state = normalizeState({
-        ...state,
+    function buildSerializableState() {
+      return {
         players: state.players.map(p => {
           const sports = getPlayerSports(p);
-          return { ...p, sports, sportsNone: sports.length === 0 };
-        })
-      });
-      localStorage.setItem('familyGameRoom', JSON.stringify(state));
+          return {
+            id: p.id,
+            name: p.name,
+            avatar: p.avatar,
+            sports,
+            sportsNone: sports.length === 0
+          };
+        }),
+        matches: state.matches,
+        tournaments: state.tournaments
+      };
+    }
+
+    function saveState() {
+      const payload = buildSerializableState();
+      localStorage.setItem('familyGameRoom', JSON.stringify(payload));
       if (dbRef) {
-        set(dbRef, state).catch(() => setBadge('Chyba synchronizace', false));
+        set(dbRef, payload).catch(() => setBadge('Chyba synchronizace', false));
       }
       renderAll();
     }
@@ -855,7 +887,9 @@
     };
 
     function renderPlayers() {
-      document.getElementById('players-grid').innerHTML = state.players.map(p => {
+      const grid = document.getElementById('players-grid');
+      if (!grid) return;
+      grid.innerHTML = state.players.map(p => {
         const playerSports = getPlayerSports(p);
         const hasDarts = playerSports.includes('darts');
         const hasPingPong = playerSports.includes('pingpong');
@@ -967,7 +1001,7 @@
     window.reshuffleDartsGroups = function(tournamentId) {
       const t = state.tournaments.find(x => Number(x.id) === Number(tournamentId));
       if (!t?.dartsFormat?.useGroups) return;
-      if (t.dartsFormat.results.groupA || t.dartsFormat.results.groupB) {
+      if (t.dartsFormat.results?.groupA || t.dartsFormat.results?.groupB) {
         alert('Skupiny už nelze přelosovat, protože alespoň jedna skupina má zapsaný výsledek.');
         return;
       }
@@ -987,15 +1021,15 @@
       let title = '';
       let desc = '';
       if (stageKey === 'groupA') {
-        pool = df.groups.A;
+        pool = toArray(df.groups?.A);
         title = `🎯 Skupina A (${df.mode}) – pořadí na nulu`;
         desc = 'První 2 hráči postupují do finále.';
       } else if (stageKey === 'groupB') {
-        pool = df.groups.B;
+        pool = toArray(df.groups?.B);
         title = `🎯 Skupina B (${df.mode}) – pořadí na nulu`;
         desc = 'První 2 hráči postupují do finále.';
       } else {
-        pool = df.useGroups ? df.finalists : t.participants;
+        pool = df.useGroups ? toArray(df.finalists) : t.participants;
         title = `🏆 Finálová skupina (${df.mode}) – celkové pořadí`;
         desc = 'Zadej konečné umístění (1., 2., 3., …).';
       }
@@ -1007,7 +1041,7 @@
       document.getElementById('darts-stage-title').textContent = title;
       document.getElementById('stage-description').textContent = desc;
 
-      const existingOrder = Array.isArray(df.results[stageKey]) ? df.results[stageKey].map(Number) : [];
+      const existingOrder = toArray(df.results?.[stageKey]).map(Number);
       document.getElementById('stage-players-ranking').innerHTML = pool.map((pid, idx) => {
         const currentRank = existingOrder.length === pool.length
           ? existingOrder.indexOf(Number(pid)) + 1
@@ -1045,17 +1079,15 @@
       }
 
       const orderedIds = entries.sort((a, b) => a.rank - b.rank).map(x => x.playerId);
+      df.results = df.results || {};
       df.results[stageKey] = orderedIds;
 
-      if (stageKey === 'groupA') {
-        df.currentStage = df.results.groupB ? 'final' : 'groupB';
-      } else if (stageKey === 'groupB') {
-        df.currentStage = 'final';
-      }
+      if (stageKey === 'groupA') df.currentStage = df.results.groupB ? 'final' : 'groupB';
+      else if (stageKey === 'groupB') df.currentStage = 'final';
 
       if (df.useGroups && df.results.groupA && df.results.groupB) {
-        const topA = df.results.groupA.slice(0, 2);
-        const topB = df.results.groupB.slice(0, 2);
+        const topA = toArray(df.results.groupA).slice(0, 2);
+        const topB = toArray(df.results.groupB).slice(0, 2);
         df.finalists = [topA[0], topB[0], topA[1], topB[1]].filter(Boolean);
         if (!df.results.final) {
           df.currentStage = 'final';
@@ -1081,10 +1113,16 @@
 
     function renderDartsTournamentCard(t) {
       const df = t.dartsFormat || buildDartsFormat(t.participants, '301');
-      const canReshuffle = df.useGroups && !df.results.groupA && !df.results.groupB;
+      const resA = toArray(df.results?.groupA);
+      const resB = toArray(df.results?.groupB);
+      const resFinal = toArray(df.results?.final);
+      const groupAPlayers = toArray(df.groups?.A);
+      const groupBPlayers = toArray(df.groups?.B);
+      const finalists = toArray(df.finalists);
+      const canReshuffle = df.useGroups && !resA.length && !resB.length;
 
       const renderRankingList = (ids, highlightTop2 = false) => {
-        if (!Array.isArray(ids) || !ids.length) return '<p class="text-xs text-slate-500">Zatím neodehráno</p>';
+        if (!ids.length) return '<p class="text-xs text-slate-500">Zatím neodehráno</p>';
         return `<ol class="space-y-1 text-xs">${ids.map((id, i) => `
           <li class="flex items-center justify-between ${highlightTop2 && i < 2 ? 'text-emerald-400 font-semibold' : 'text-slate-300'}">
             <span>${i + 1}. ${getPlayerName(id)}</span>
@@ -1101,28 +1139,28 @@
               <div class="flex items-center justify-between">
                 <h5 class="font-bold text-sm text-amber-400">Skupina A (${df.mode})</h5>
                 <button type="button" onclick="openDartsStageModal(${t.id}, 'groupA')" class="text-xs px-2.5 py-1 rounded-lg bg-amber-500 text-slate-900 font-semibold hover:bg-amber-400 transition">
-                  ${df.results.groupA ? 'Upravit pořadí' : 'Zapsat výsledky'}
+                  ${resA.length ? 'Upravit pořadí' : 'Zapsat výsledky'}
                 </button>
               </div>
-              <p class="text-xs text-slate-400">Hráči: ${df.groups.A.map(id => getPlayerName(id)).join(', ')}</p>
-              ${renderRankingList(df.results.groupA, true)}
+              <p class="text-xs text-slate-400">Hráči: ${groupAPlayers.map(id => getPlayerName(id)).join(', ')}</p>
+              ${renderRankingList(resA, true)}
             </div>
             <div class="bg-slate-900/70 border border-slate-700 rounded-xl p-4 space-y-3">
               <div class="flex items-center justify-between">
                 <h5 class="font-bold text-sm text-amber-400">Skupina B (${df.mode})</h5>
                 <button type="button" onclick="openDartsStageModal(${t.id}, 'groupB')" class="text-xs px-2.5 py-1 rounded-lg bg-amber-500 text-slate-900 font-semibold hover:bg-amber-400 transition">
-                  ${df.results.groupB ? 'Upravit pořadí' : 'Zapsat výsledky'}
+                  ${resB.length ? 'Upravit pořadí' : 'Zapsat výsledky'}
                 </button>
               </div>
-              <p class="text-xs text-slate-400">Hráči: ${df.groups.B.map(id => getPlayerName(id)).join(', ')}</p>
-              ${renderRankingList(df.results.groupB, true)}
+              <p class="text-xs text-slate-400">Hráči: ${groupBPlayers.map(id => getPlayerName(id)).join(', ')}</p>
+              ${renderRankingList(resB, true)}
             </div>
           </div>
         `;
       }
 
-      const finalPool = df.useGroups ? df.finalists : t.participants;
-      const finalUnlocked = !df.useGroups || (Boolean(df.results.groupA) && Boolean(df.results.groupB));
+      const finalPool = df.useGroups ? finalists : t.participants;
+      const finalUnlocked = !df.useGroups || (Boolean(resA.length) && Boolean(resB.length));
 
       const finalHtml = `
         <div class="bg-slate-900/70 border border-amber-500/40 rounded-xl p-4 space-y-3">
@@ -1133,7 +1171,7 @@
               ${finalUnlocked ? '' : 'disabled'}
               onclick="openDartsStageModal(${t.id}, 'final')"
               class="text-xs px-3 py-1 rounded-lg font-semibold transition ${finalUnlocked ? 'bg-emerald-500 text-slate-900 hover:bg-emerald-400' : 'bg-slate-800 text-slate-500 cursor-not-allowed'}">
-              ${df.results.final ? 'Upravit finále' : 'Zapsat finále'}
+              ${resFinal.length ? 'Upravit finále' : 'Zapsat finále'}
             </button>
           </div>
           <p class="text-xs text-slate-400">
@@ -1141,7 +1179,7 @@
               ? `Finalisté: ${finalPool.map(id => getPlayerName(id)).join(', ')}`
               : 'Nejprve zapiš pořadí Skupiny A a Skupiny B (postupují první 2 z každé).'}
           </p>
-          ${renderRankingList(df.results.final, false)}
+          ${renderRankingList(resFinal, false)}
         </div>
       `;
 
@@ -1172,6 +1210,7 @@
       }
       el.innerHTML = state.tournaments.map(t => {
         if (t.sport === 'darts') return renderDartsTournamentCard(t);
+        const fixtures = toArray(t.fixtures);
         return `
           <div class="bg-slate-800 border border-slate-700 rounded-2xl p-6 space-y-3">
             <div class="flex items-center justify-between gap-2">
@@ -1181,8 +1220,8 @@
                 <button type="button" onclick="deleteTournament(${t.id})" class="text-xs px-2.5 py-1 rounded-lg bg-rose-950/60 border border-rose-800/60 text-rose-300 hover:bg-rose-900 transition">Smazat</button>
               </div>
             </div>
-            <p class="text-xs text-slate-400">Účastníci: ${t.participants.map(id => getPlayerName(id)).join(', ')}</p>
-            <p class="text-xs text-slate-400">Odehráno zápasů: ${t.fixtures.filter(f => f.played).length} / ${t.fixtures.length}</p>
+            <p class="text-xs text-slate-400">Účastníci: ${toArray(t.participants).map(id => getPlayerName(id)).join(', ')}</p>
+            <p class="text-xs text-slate-400">Odehráno zápasů: ${fixtures.filter(f => f.played).length} / ${fixtures.length}</p>
           </div>
         `;
       }).join('');
@@ -1208,9 +1247,9 @@
           const val = snapshot.val();
           if (val) {
             state = normalizeState(val);
-            localStorage.setItem('familyGameRoom', JSON.stringify(state));
+            localStorage.setItem('familyGameRoom', JSON.stringify(buildSerializableState()));
           } else {
-            set(dbRef, state);
+            set(dbRef, buildSerializableState());
           }
           setBadge('Firebase online', true);
           renderAll();
