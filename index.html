@@ -133,6 +133,15 @@
         </button>
       </div>
 
+      <div class="inline-flex bg-slate-800 p-1 rounded-xl border border-slate-700">
+        <button onclick="setTournamentSport('pingpong')" id="btn-tsport-pingpong" class="px-5 py-2 rounded-lg text-sm font-semibold bg-amber-500 text-slate-900 transition">
+          🏓 Stolní tenis
+        </button>
+        <button onclick="setTournamentSport('darts')" id="btn-tsport-darts" class="px-5 py-2 rounded-lg text-sm font-semibold text-slate-400 hover:text-white transition">
+          🎯 Šipky
+        </button>
+      </div>
+
       <div id="tournaments-list" class="grid grid-cols-1 gap-6"></div>
     </section>
 
@@ -328,7 +337,15 @@
           </div>
         </div>
         <div>
-          <label class="block text-xs font-medium text-slate-400 mb-2">Vyber účastníky (min. 2)</label>
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <label class="text-xs font-medium text-slate-400">Vyber účastníky (min. 2)</label>
+            <select id="t-player-filter" onchange="renderTournamentPlayerCheckboxes()" aria-label="Filtr hráčů" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-amber-300 focus:outline-none focus:border-emerald-500">
+              <option value="all" selected>Všichni existující hráči</option>
+              <option value="darts">Jen pro šipky</option>
+              <option value="pingpong">Jen pro stolní tenis</option>
+              <option value="tournament-only">Jen pro turnaje</option>
+            </select>
+          </div>
           <div id="t-players-checkboxes" class="space-y-2 max-h-44 overflow-y-auto bg-slate-900 p-3 rounded-lg border border-slate-700"></div>
         </div>
         <p id="t-format-hint" class="text-xs text-slate-400"></p>
@@ -446,6 +463,8 @@
 
     let state = structuredClone(defaultData);
     let currentSport = 'pingpong';
+    let currentTournamentSport = 'pingpong';
+    let selectedTournamentPlayerIds = new Set();
 
     function toArray(val) {
       if (Array.isArray(val)) return val;
@@ -666,6 +685,20 @@
         dBtn.className = 'px-5 py-2 rounded-lg text-sm font-semibold text-slate-400 hover:text-white transition';
       }
       renderLeaderboard();
+    };
+
+    window.setTournamentSport = function(sport) {
+      currentTournamentSport = sport;
+      const dBtn = document.getElementById('btn-tsport-darts');
+      const pBtn = document.getElementById('btn-tsport-pingpong');
+      if (sport === 'darts') {
+        dBtn.className = 'px-5 py-2 rounded-lg text-sm font-semibold bg-amber-500 text-slate-900 transition';
+        pBtn.className = 'px-5 py-2 rounded-lg text-sm font-semibold text-slate-400 hover:text-white transition';
+      } else {
+        pBtn.className = 'px-5 py-2 rounded-lg text-sm font-semibold bg-amber-500 text-slate-900 transition';
+        dBtn.className = 'px-5 py-2 rounded-lg text-sm font-semibold text-slate-400 hover:text-white transition';
+      }
+      renderTournaments();
     };
 
     function getPingPongSetResult(setsScore) {
@@ -1000,6 +1033,47 @@
       }).join('');
     }
 
+    function getFilteredTournamentPlayers(filterValue) {
+      return state.players.filter(p => {
+        const sports = getPlayerSports(p);
+        if (filterValue === 'darts') return sports.includes('darts');
+        if (filterValue === 'pingpong') return sports.includes('pingpong');
+        if (filterValue === 'tournament-only') return sports.length === 0;
+        return true;
+      });
+    }
+
+    window.renderTournamentPlayerCheckboxes = function() {
+      const container = document.getElementById('t-players-checkboxes');
+      if (!container) return;
+
+      container.querySelectorAll('.t-player-cb').forEach(cb => {
+        const pid = Number(cb.value);
+        if (cb.checked) selectedTournamentPlayerIds.add(pid);
+        else selectedTournamentPlayerIds.delete(pid);
+      });
+
+      const filterValue = document.getElementById('t-player-filter')?.value || 'all';
+      const filteredPlayers = getFilteredTournamentPlayers(filterValue);
+
+      if (!filteredPlayers.length) {
+        container.innerHTML = '<p class="text-xs text-slate-400">Tomuto filtru neodpovídá žádný hráč.</p>';
+        return;
+      }
+
+      container.innerHTML = filteredPlayers.map(p => `
+        <label class="flex items-center gap-2 text-sm cursor-pointer">
+          <input type="checkbox" value="${p.id}" ${selectedTournamentPlayerIds.has(Number(p.id)) ? 'checked' : ''} onchange="toggleTournamentPlayerSelection(${p.id}, this.checked)" class="t-player-cb accent-emerald-500">
+          <span>${p.avatar} ${p.name}</span>
+        </label>
+      `).join('');
+    };
+
+    window.toggleTournamentPlayerSelection = function(playerId, checked) {
+      if (checked) selectedTournamentPlayerIds.add(Number(playerId));
+      else selectedTournamentPlayerIds.delete(Number(playerId));
+    };
+
     window.toggleTournamentDartsMode = function() {
       const isDarts = document.getElementById('t-sport').value === 'darts';
       document.getElementById('t-darts-mode-wrap').classList.toggle('hidden', !isDarts);
@@ -1009,19 +1083,15 @@
     };
 
     window.openNewTournamentModal = function() {
-      document.getElementById('t-players-checkboxes').innerHTML = state.players.map(p => `
-        <label class="flex items-center gap-2 text-sm cursor-pointer">
-          <input type="checkbox" value="${p.id}" checked class="t-player-cb accent-emerald-500">
-          <span>${p.avatar} ${p.name}</span>
-        </label>
-      `).join('');
-      document.getElementById('t-sport').value = 'darts';
+      selectedTournamentPlayerIds = new Set(state.players.map(p => Number(p.id)));
+      document.getElementById('t-player-filter').value = 'all';
+      renderTournamentPlayerCheckboxes();
+      document.getElementById('t-sport').value = currentTournamentSport;
       document.getElementById('t-darts-mode').value = '301';
       toggleTournamentDartsMode();
       openModal('modal-tournament');
     };
 
-    // 1) Chytré střídání hráčů v pořadí zápasů
     function scheduleFixturesWithRotation(participants, pairs) {
       const remaining = shuffleArray(pairs);
       const scheduled = [];
@@ -1045,7 +1115,6 @@
           const gap1 = currentIdx - (lastPlayedIdx.get(p1) ?? -999);
           const gap2 = currentIdx - (lastPlayedIdx.get(p2) ?? -999);
 
-          // Penalizace back-to-back zápasů (gap === 1)
           const backToBackPenalty = (gap1 === 1 ? -120 : 0) + (gap2 === 1 ? -120 : 0);
           const gapBonus = Math.min(gap1, 4) * 14 + Math.min(gap2, 4) * 14;
           const balanceBonus = -(matchCount.get(p1) + matchCount.get(p2)) * 8;
@@ -1122,7 +1191,7 @@
       e.preventDefault();
       const name = document.getElementById('t-name').value.trim();
       const sport = document.getElementById('t-sport').value;
-      const participants = Array.from(document.querySelectorAll('.t-player-cb:checked')).map(cb => Number(cb.value));
+      const participants = Array.from(selectedTournamentPlayerIds);
       if (!name || participants.length < 2) { alert('Zadej název a vyber alespoň 2 hráče.'); return; }
 
       const newTournament = {
@@ -1151,10 +1220,10 @@
       state.tournaments.unshift(newTournament);
       document.getElementById('t-name').value = '';
       closeModal('modal-tournament');
+      setTournamentSport(sport);
       saveState();
     };
 
-    // 3) Rozstřely započítané v tabulce (Z, V, P, Sety)
     function computePingPongStandings(participants, fixtures, tiebreakers = []) {
       const map = {};
       participants.forEach(id => {
@@ -1202,7 +1271,6 @@
       });
     }
 
-    // 2) Rozstřel pouze o 1. místo
     function syncPingPongTiebreakers(t) {
       const pp = t.pingpongFormat;
       if (!pp) return;
@@ -1610,11 +1678,13 @@
     function renderTournaments() {
       const el = document.getElementById('tournaments-list');
       if (!el) return;
-      if (!state.tournaments.length) {
-        el.innerHTML = `<div class="bg-slate-800 border border-slate-700 rounded-xl p-6 text-sm text-slate-400">Zatím nejsou vytvořeny žádné turnaje.</div>`;
+      const filtered = state.tournaments.filter(t => t.sport === currentTournamentSport);
+      if (!filtered.length) {
+        const sportLabel = currentTournamentSport === 'darts' ? 'šipky' : 'stolní tenis';
+        el.innerHTML = `<div class="bg-slate-800 border border-slate-700 rounded-xl p-6 text-sm text-slate-400">Zatím nejsou vytvořeny žádné turnaje pro disciplínu ${sportLabel}.</div>`;
         return;
       }
-      el.innerHTML = state.tournaments.map(t => {
+      el.innerHTML = filtered.map(t => {
         if (t.sport === 'darts') return renderDartsTournamentCard(t);
         return renderPingPongRoundRobinCard(t);
       }).join('');
