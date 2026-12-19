@@ -126,7 +126,7 @@
       <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h2 class="text-2xl font-bold">Rodinné turnaje</h2>
-          <p class="text-slate-400 text-sm">Šipky: skupiny 301/501 → finále · Stolní tenis: každý s každým (2 vítězné sety) s rozstřelem</p>
+          <p class="text-slate-400 text-sm">Šipky: skupiny 301/501 → finále · Stolní tenis: každý s každým (2 vítězné sety) s rozstřelem o 1. místo</p>
         </div>
         <button onclick="openNewTournamentModal()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-900 font-semibold px-4 py-2 rounded-lg text-sm transition shadow-lg shadow-emerald-500/20">
           + Nový turnaj
@@ -1005,7 +1005,7 @@
       document.getElementById('t-darts-mode-wrap').classList.toggle('hidden', !isDarts);
       document.getElementById('t-format-hint').innerHTML = isDarts
         ? 'Šipky: při <strong>více než 5 hráčích</strong> systém náhodně rozdělí hráče do <strong>2 skupin</strong> (TOP 2 z každé do finále).'
-        : 'Stolní tenis: náhodně rozlosovaný turnaj <strong>každý s každým na 2 vítězné sety</strong> (<code>2:0</code>, <code>2:1</code>, <code>1:2</code>, <code>0:2</code>). Při shodě výher systém automaticky vytvoří rozstřelové zápasy.';
+        : 'Stolní tenis: náhodně rozlosovaný turnaj <strong>každý s každým na 2 vítězné sety</strong> (<code>2:0</code>, <code>2:1</code>, <code>1:2</code>, <code>0:2</code>) s chytrým střídáním hráčů a rozstřelem o 1. místo.';
     };
 
     window.openNewTournamentModal = function() {
@@ -1021,6 +1021,54 @@
       openModal('modal-tournament');
     };
 
+    // 1) Chytré střídání hráčů v pořadí zápasů
+    function scheduleFixturesWithRotation(participants, pairs) {
+      const remaining = shuffleArray(pairs);
+      const scheduled = [];
+      const lastPlayedIdx = new Map();
+      const matchCount = new Map();
+      participants.forEach(id => {
+        lastPlayedIdx.set(Number(id), -999);
+        matchCount.set(Number(id), 0);
+      });
+
+      while (remaining.length > 0) {
+        const currentIdx = scheduled.length;
+        let bestIndex = 0;
+        let bestScore = -Infinity;
+
+        for (let i = 0; i < remaining.length; i++) {
+          const pair = remaining[i];
+          const p1 = Number(pair.p1);
+          const p2 = Number(pair.p2);
+
+          const gap1 = currentIdx - (lastPlayedIdx.get(p1) ?? -999);
+          const gap2 = currentIdx - (lastPlayedIdx.get(p2) ?? -999);
+
+          // Penalizace back-to-back zápasů (gap === 1)
+          const backToBackPenalty = (gap1 === 1 ? -120 : 0) + (gap2 === 1 ? -120 : 0);
+          const gapBonus = Math.min(gap1, 4) * 14 + Math.min(gap2, 4) * 14;
+          const balanceBonus = -(matchCount.get(p1) + matchCount.get(p2)) * 8;
+          const jitter = Math.random() * 6;
+
+          const score = backToBackPenalty + gapBonus + balanceBonus + jitter;
+          if (score > bestScore) {
+            bestScore = score;
+            bestIndex = i;
+          }
+        }
+
+        const chosen = remaining.splice(bestIndex, 1)[0];
+        scheduled.push(chosen);
+        lastPlayedIdx.set(Number(chosen.p1), currentIdx);
+        lastPlayedIdx.set(Number(chosen.p2), currentIdx);
+        matchCount.set(Number(chosen.p1), (matchCount.get(Number(chosen.p1)) || 0) + 1);
+        matchCount.set(Number(chosen.p2), (matchCount.get(Number(chosen.p2)) || 0) + 1);
+      }
+
+      return scheduled;
+    }
+
     function createRandomRoundRobinFixtures(participants, prefix = 'pp') {
       const pairs = [];
       for (let i = 0; i < participants.length; i++) {
@@ -1032,7 +1080,8 @@
           });
         }
       }
-      return shuffleArray(pairs).map((pair, idx) => ({
+      const ordered = scheduleFixturesWithRotation(participants, pairs);
+      return ordered.map((pair, idx) => ({
         id: `${prefix}-${idx + 1}-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
         p1: pair.p1,
         p2: pair.p2,
@@ -1105,6 +1154,7 @@
       saveState();
     };
 
+    // 3) Rozstřely započítané v tabulce (Z, V, P, Sety)
     function computePingPongStandings(participants, fixtures, tiebreakers = []) {
       const map = {};
       participants.forEach(id => {
@@ -1120,26 +1170,25 @@
         };
       });
 
-      fixtures.forEach(f => {
+      const allMatches = [...fixtures, ...tiebreakers];
+      allMatches.forEach(f => {
         if (!f.played || !f.setsScore) return;
         const parsed = parseSetScore(f.setsScore);
         if (!parsed || !map[f.p1] || !map[f.p2]) return;
         map[f.p1].played++; map[f.p2].played++;
         map[f.p1].setsWon += parsed.s1; map[f.p1].setsLost += parsed.s2;
         map[f.p2].setsWon += parsed.s2; map[f.p2].setsLost += parsed.s1;
-        if (parsed.winnerSide === 1) { map[f.p1].wins++; map[f.p2].losses++; }
-        else { map[f.p2].wins++; map[f.p1].losses++; }
-      });
-
-      tiebreakers.forEach(f => {
-        if (!f.played || !f.setsScore) return;
-        const parsed = parseSetScore(f.setsScore);
-        if (!parsed || !map[f.p1] || !map[f.p2]) return;
-        map[f.p1].tbPlayed++; map[f.p2].tbPlayed++;
-        map[f.p1].setsWon += parsed.s1; map[f.p1].setsLost += parsed.s2;
-        map[f.p2].setsWon += parsed.s2; map[f.p2].setsLost += parsed.s1;
-        if (parsed.winnerSide === 1) map[f.p1].tbWins++;
-        else map[f.p2].tbWins++;
+        if (parsed.winnerSide === 1) {
+          map[f.p1].wins++; map[f.p2].losses++;
+          if (f.groupIds) map[f.p1].tbWins++;
+        } else {
+          map[f.p2].wins++; map[f.p1].losses++;
+          if (f.groupIds) map[f.p2].tbWins++;
+        }
+        if (f.groupIds) {
+          map[f.p1].tbPlayed++;
+          map[f.p2].tbPlayed++;
+        }
       });
 
       return Object.values(map).sort((a, b) => {
@@ -1153,6 +1202,7 @@
       });
     }
 
+    // 2) Rozstřel pouze o 1. místo
     function syncPingPongTiebreakers(t) {
       const pp = t.pingpongFormat;
       if (!pp) return;
@@ -1165,29 +1215,21 @@
       }
 
       const standings = computePingPongStandings(t.participants, fixtures, pp.tiebreakers);
-      const byWins = new Map();
-      standings.forEach(row => {
-        const arr = byWins.get(row.wins) || [];
-        arr.push(row.id);
-        byWins.set(row.wins, arr);
-      });
+      const topWins = standings[0]?.wins ?? 0;
+      const topLeaders = standings.filter(row => row.wins === topWins).map(row => row.id);
 
-      const tiedGroups = Array.from(byWins.values()).filter(ids => ids.length > 1);
       const existingTb = toArray(pp.tiebreakers);
+      const hasPendingTb = existingTb.some(tb => !tb.played);
 
-      for (const groupIds of tiedGroups) {
-        const sortedGroup = [...groupIds].sort((a, b) => a - b);
+      if (topLeaders.length > 1 && !hasPendingTb) {
+        const sortedGroup = [...topLeaders].sort((a, b) => a - b);
         const key = sortedGroup.join(',');
-        const hasPendingForGroup = existingTb.some(tb => {
-          const tbKey = toArray(tb.groupIds).map(Number).sort((a, b) => a - b).join(',');
-          return tbKey === key && !tb.played;
-        });
-        const hasCompletedForGroup = existingTb.some(tb => {
+        const alreadyPlayedSameGroup = existingTb.some(tb => {
           const tbKey = toArray(tb.groupIds).map(Number).sort((a, b) => a - b).join(',');
           return tbKey === key && tb.played;
         });
 
-        if (!hasPendingForGroup && !hasCompletedForGroup) {
+        if (!alreadyPlayedSameGroup) {
           const roundNum = existingTb.length ? Math.max(...existingTb.map(x => Number(x.round || 1))) + 1 : 1;
           const pairs = [];
           for (let i = 0; i < sortedGroup.length; i++) {
@@ -1227,7 +1269,7 @@
       document.getElementById('pp-sets-tournament-id').value = t.id;
       document.getElementById('pp-sets-fixture-id').value = f.id;
       document.getElementById('pp-sets-is-tiebreaker').value = isTiebreaker ? '1' : '0';
-      document.getElementById('pp-sets-title').textContent = isTiebreaker ? '⚡ Rozstřel – výsledek setů' : '🏓 Zapsat výsledek setů';
+      document.getElementById('pp-sets-title').textContent = isTiebreaker ? '⚡ Rozstřel o 1. místo – sety' : '🏓 Zapsat výsledek setů';
       document.getElementById('pp-sets-matchup-label').textContent = `${getPlayerName(f.p1)}  vs.  ${getPlayerName(f.p2)}`;
       document.getElementById('pp-sets-score-select').value = f.setsScore || '2:0';
       openModal('modal-pingpong-sets-match');
@@ -1432,7 +1474,7 @@
             </div>
 
             <div class="space-y-3">
-              <h5 class="text-xs font-bold uppercase tracking-wider text-slate-400">Průběžné / konečné pořadí</h5>
+              <h5 class="text-xs font-bold uppercase tracking-wider text-slate-400">Průběžné / konečné pořadí (včetně rozstřelů)</h5>
               <div class="bg-slate-900/70 border border-slate-700 rounded-xl overflow-hidden">
                 <table class="w-full text-left text-xs">
                   <thead>
@@ -1462,7 +1504,7 @@
 
               ${tiebreakers.length ? `
                 <div class="space-y-2">
-                  <h5 class="text-xs font-bold uppercase tracking-wider text-amber-400">⚡ Rozstřelové zápasy (shoda výher)</h5>
+                  <h5 class="text-xs font-bold uppercase tracking-wider text-amber-400">⚡ Rozstřel o 1. místo</h5>
                   <div class="space-y-2">
                     ${tiebreakers.map(tb => renderMatchRow(tb, true)).join('')}
                   </div>
