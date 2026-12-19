@@ -126,7 +126,7 @@
       <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h2 class="text-2xl font-bold">Rodinné turnaje</h2>
-          <p class="text-slate-400 text-sm">Šipky 301 / 501 se skupinami (od 6 hráčů) a finále o celkové pořadí</p>
+          <p class="text-slate-400 text-sm">Šipky: skupiny 301/501 → finále · Stolní tenis: každý s každým (2 vítězné sety) s rozstřelem</p>
         </div>
         <button onclick="openNewTournamentModal()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-900 font-semibold px-4 py-2 rounded-lg text-sm transition shadow-lg shadow-emerald-500/20">
           + Nový turnaj
@@ -311,7 +311,7 @@
           <label class="block text-xs font-medium text-slate-400 mb-1">Název turnaje</label>
           <input type="text" id="t-name" placeholder="např. Vánoční pohár 2026" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500">
         </div>
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-medium text-slate-400 mb-1">Disciplína</label>
             <select id="t-sport" onchange="toggleTournamentDartsMode()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500">
@@ -331,11 +331,37 @@
           <label class="block text-xs font-medium text-slate-400 mb-2">Vyber účastníky (min. 2)</label>
           <div id="t-players-checkboxes" class="space-y-2 max-h-44 overflow-y-auto bg-slate-900 p-3 rounded-lg border border-slate-700"></div>
         </div>
-        <p id="t-format-hint" class="text-xs text-slate-400">
-          U šipek: při <strong>více než 5 hráčích</strong> systém náhodně rozdělí hráče do <strong>2 skupin</strong> (TOP 2 z každé do finále).
-        </p>
+        <p id="t-format-hint" class="text-xs text-slate-400"></p>
         <button type="submit" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-900 font-bold py-2.5 rounded-lg text-sm transition">
           Vytvořit turnaj
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Record PingPong Sets Match -->
+  <div id="modal-pingpong-sets-match" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex justify-between items-center mb-4">
+        <h3 id="pp-sets-title" class="text-lg font-bold">🏓 Zapsat výsledek setů</h3>
+        <button onclick="closeModal('modal-pingpong-sets-match')" class="text-slate-400 hover:text-white text-xl">&times;</button>
+      </div>
+      <form onsubmit="savePingPongSetsMatch(event)" class="space-y-4">
+        <input type="hidden" id="pp-sets-tournament-id">
+        <input type="hidden" id="pp-sets-fixture-id">
+        <input type="hidden" id="pp-sets-is-tiebreaker">
+        <p id="pp-sets-matchup-label" class="text-sm font-semibold text-amber-400"></p>
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Finální skóre setů (Hráč 1 : Hráč 2)</label>
+          <select id="pp-sets-score-select" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-amber-500">
+            <option value="2:0">2 : 0</option>
+            <option value="2:1">2 : 1</option>
+            <option value="1:2">1 : 2</option>
+            <option value="0:2">0 : 2</option>
+          </select>
+        </div>
+        <button type="submit" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-900 font-bold py-2.5 rounded-lg text-sm transition">
+          Uložit skóre
         </button>
       </form>
     </div>
@@ -444,6 +470,35 @@
       return rawSports.filter(s => s === 'darts' || s === 'pingpong');
     }
 
+    function normalizeRoundRobinBlock(rawRR) {
+      if (!rawRR) return null;
+      return {
+        fixtures: toArray(rawRR.fixtures).map(f => ({
+          id: f.id,
+          p1: Number(f.p1),
+          p2: Number(f.p2),
+          setsScore: f.setsScore || null,
+          s1: f.s1 ?? null,
+          s2: f.s2 ?? null,
+          winnerId: f.winnerId ? Number(f.winnerId) : null,
+          played: Boolean(f.played)
+        })),
+        tiebreakers: toArray(rawRR.tiebreakers).map(f => ({
+          id: f.id,
+          round: Number(f.round || 1),
+          groupIds: toArray(f.groupIds).map(Number),
+          p1: Number(f.p1),
+          p2: Number(f.p2),
+          setsScore: f.setsScore || null,
+          s1: f.s1 ?? null,
+          s2: f.s2 ?? null,
+          winnerId: f.winnerId ? Number(f.winnerId) : null,
+          played: Boolean(f.played)
+        })),
+        standings: toArray(rawRR.standings).map(Number)
+      };
+    }
+
     function normalizeState(raw) {
       if (!raw || typeof raw !== 'object') return structuredClone(defaultData);
       const rawPlayers = toArray(raw.players);
@@ -462,27 +517,49 @@
           };
         }),
         matches: rawMatches.filter(Boolean),
-        tournaments: rawTournaments.filter(Boolean).map(t => ({
-          ...t,
-          participants: toArray(t.participants).map(Number),
-          fixtures: toArray(t.fixtures),
-          dartsFormat: t.dartsFormat ? {
-            mode: t.dartsFormat.mode === '501' ? '501' : '301',
-            useGroups: Boolean(t.dartsFormat.useGroups),
-            currentStage: t.dartsFormat.currentStage || 'final',
-            groups: {
-              A: toArray(t.dartsFormat.groups?.A).map(Number),
-              B: toArray(t.dartsFormat.groups?.B).map(Number)
-            },
-            results: {
-              groupA: t.dartsFormat.results?.groupA ? toArray(t.dartsFormat.results.groupA).map(Number) : null,
-              groupB: t.dartsFormat.results?.groupB ? toArray(t.dartsFormat.results.groupB).map(Number) : null,
-              final: t.dartsFormat.results?.final ? toArray(t.dartsFormat.results.final).map(Number) : null
-            },
-            finalists: toArray(t.dartsFormat.finalists).map(Number),
-            standings: toArray(t.dartsFormat.standings).map(Number)
-          } : null
-        }))
+        tournaments: rawTournaments.filter(Boolean).map(t => {
+          const participants = toArray(t.participants).map(Number);
+          const legacyPingPongRR = t.sport === 'pingpong' ? normalizeRoundRobinBlock(t.dartsFormat?.roundRobin) : null;
+          const pingpongFormat = t.sport === 'pingpong'
+            ? (normalizeRoundRobinBlock(t.pingpongFormat) || legacyPingPongRR || {
+                fixtures: toArray(t.fixtures).map((f, idx) => ({
+                  id: f.id ?? `pp-${idx + 1}`,
+                  p1: Number(f.p1),
+                  p2: Number(f.p2),
+                  setsScore: f.setsScore || null,
+                  s1: f.s1 ?? null,
+                  s2: f.s2 ?? null,
+                  winnerId: f.winnerId ? Number(f.winnerId) : null,
+                  played: Boolean(f.played)
+                })),
+                tiebreakers: [],
+                standings: []
+              })
+            : null;
+
+          return {
+            ...t,
+            participants,
+            fixtures: toArray(t.fixtures),
+            pingpongFormat,
+            dartsFormat: t.sport === 'darts' && t.dartsFormat ? {
+              mode: t.dartsFormat.mode === '501' ? '501' : '301',
+              useGroups: Boolean(t.dartsFormat.useGroups),
+              currentStage: t.dartsFormat.currentStage || 'final',
+              groups: {
+                A: toArray(t.dartsFormat.groups?.A).map(Number),
+                B: toArray(t.dartsFormat.groups?.B).map(Number)
+              },
+              results: {
+                groupA: t.dartsFormat.results?.groupA ? toArray(t.dartsFormat.results.groupA).map(Number) : null,
+                groupB: t.dartsFormat.results?.groupB ? toArray(t.dartsFormat.results.groupB).map(Number) : null,
+                final: t.dartsFormat.results?.final ? toArray(t.dartsFormat.results.final).map(Number) : null
+              },
+              finalists: toArray(t.dartsFormat.finalists).map(Number),
+              standings: toArray(t.dartsFormat.standings).map(Number)
+            } : null
+          };
+        })
       };
     }
 
@@ -537,6 +614,16 @@
         [arr[i], arr[j]] = [arr[j], arr[i]];
       }
       return arr;
+    }
+
+    function parseSetScore(setsScore) {
+      switch (setsScore) {
+        case '2:0': return { s1: 2, s2: 0, winnerSide: 1 };
+        case '2:1': return { s1: 2, s2: 1, winnerSide: 1 };
+        case '1:2': return { s1: 1, s2: 2, winnerSide: 2 };
+        case '0:2': return { s1: 0, s2: 2, winnerSide: 2 };
+        default: return null;
+      }
     }
 
     window.openModal = function(id) {
@@ -917,8 +1004,8 @@
       const isDarts = document.getElementById('t-sport').value === 'darts';
       document.getElementById('t-darts-mode-wrap').classList.toggle('hidden', !isDarts);
       document.getElementById('t-format-hint').innerHTML = isDarts
-        ? 'U šipek: při <strong>více než 5 hráčích</strong> systém náhodně rozdělí hráče do <strong>2 skupin</strong> (TOP 2 z každé do finále).'
-        : 'Turnaj bude vytvořen systémem <strong>každý s každým</strong>.';
+        ? 'Šipky: při <strong>více než 5 hráčích</strong> systém náhodně rozdělí hráče do <strong>2 skupin</strong> (TOP 2 z každé do finále).'
+        : 'Stolní tenis: náhodně rozlosovaný turnaj <strong>každý s každým na 2 vítězné sety</strong> (<code>2:0</code>, <code>2:1</code>, <code>1:2</code>, <code>0:2</code>). Při shodě výher systém automaticky vytvoří rozstřelové zápasy.';
     };
 
     window.openNewTournamentModal = function() {
@@ -934,6 +1021,29 @@
       openModal('modal-tournament');
     };
 
+    function createRandomRoundRobinFixtures(participants, prefix = 'pp') {
+      const pairs = [];
+      for (let i = 0; i < participants.length; i++) {
+        for (let j = i + 1; j < participants.length; j++) {
+          const swap = Math.random() < 0.5;
+          pairs.push({
+            p1: swap ? participants[j] : participants[i],
+            p2: swap ? participants[i] : participants[j]
+          });
+        }
+      }
+      return shuffleArray(pairs).map((pair, idx) => ({
+        id: `${prefix}-${idx + 1}-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        p1: pair.p1,
+        p2: pair.p2,
+        setsScore: null,
+        s1: null,
+        s2: null,
+        winnerId: null,
+        played: false
+      }));
+    }
+
     function buildDartsFormat(participants, mode) {
       if (participants.length > 5) {
         const shuffled = shuffleArray(participants);
@@ -942,10 +1052,7 @@
           mode,
           useGroups: true,
           currentStage: 'groupA',
-          groups: {
-            A: shuffled.slice(0, mid),
-            B: shuffled.slice(mid)
-          },
+          groups: { A: shuffled.slice(0, mid), B: shuffled.slice(mid) },
           results: { groupA: null, groupB: null, final: null },
           finalists: [],
           standings: []
@@ -977,24 +1084,193 @@
         createdAt: new Date().toLocaleDateString('cs-CZ'),
         participants,
         fixtures: [],
-        dartsFormat: null
+        dartsFormat: null,
+        pingpongFormat: null
       };
 
       if (sport === 'darts') {
         const mode = document.getElementById('t-darts-mode').value === '501' ? '501' : '301';
         newTournament.dartsFormat = buildDartsFormat(participants, mode);
       } else {
-        let fid = 1;
-        for (let i = 0; i < participants.length; i++) {
-          for (let j = i + 1; j < participants.length; j++) {
-            newTournament.fixtures.push({ id: fid++, p1: participants[i], p2: participants[j], s1: null, s2: null, played: false });
-          }
-        }
+        newTournament.pingpongFormat = {
+          fixtures: createRandomRoundRobinFixtures(participants, 'pp'),
+          tiebreakers: [],
+          standings: []
+        };
       }
 
       state.tournaments.unshift(newTournament);
       document.getElementById('t-name').value = '';
       closeModal('modal-tournament');
+      saveState();
+    };
+
+    function computePingPongStandings(participants, fixtures, tiebreakers = []) {
+      const map = {};
+      participants.forEach(id => {
+        map[Number(id)] = {
+          id: Number(id),
+          played: 0,
+          wins: 0,
+          losses: 0,
+          setsWon: 0,
+          setsLost: 0,
+          tbWins: 0,
+          tbPlayed: 0
+        };
+      });
+
+      fixtures.forEach(f => {
+        if (!f.played || !f.setsScore) return;
+        const parsed = parseSetScore(f.setsScore);
+        if (!parsed || !map[f.p1] || !map[f.p2]) return;
+        map[f.p1].played++; map[f.p2].played++;
+        map[f.p1].setsWon += parsed.s1; map[f.p1].setsLost += parsed.s2;
+        map[f.p2].setsWon += parsed.s2; map[f.p2].setsLost += parsed.s1;
+        if (parsed.winnerSide === 1) { map[f.p1].wins++; map[f.p2].losses++; }
+        else { map[f.p2].wins++; map[f.p1].losses++; }
+      });
+
+      tiebreakers.forEach(f => {
+        if (!f.played || !f.setsScore) return;
+        const parsed = parseSetScore(f.setsScore);
+        if (!parsed || !map[f.p1] || !map[f.p2]) return;
+        map[f.p1].tbPlayed++; map[f.p2].tbPlayed++;
+        map[f.p1].setsWon += parsed.s1; map[f.p1].setsLost += parsed.s2;
+        map[f.p2].setsWon += parsed.s2; map[f.p2].setsLost += parsed.s1;
+        if (parsed.winnerSide === 1) map[f.p1].tbWins++;
+        else map[f.p2].tbWins++;
+      });
+
+      return Object.values(map).sort((a, b) => {
+        if (b.wins !== a.wins) return b.wins - a.wins;
+        if (b.tbWins !== a.tbWins) return b.tbWins - a.tbWins;
+        const diffA = a.setsWon - a.setsLost;
+        const diffB = b.setsWon - b.setsLost;
+        if (diffB !== diffA) return diffB - diffA;
+        if (b.setsWon !== a.setsWon) return b.setsWon - a.setsWon;
+        return a.id - b.id;
+      });
+    }
+
+    function syncPingPongTiebreakers(t) {
+      const pp = t.pingpongFormat;
+      if (!pp) return;
+      const fixtures = toArray(pp.fixtures);
+      const allMainPlayed = fixtures.length > 0 && fixtures.every(f => f.played);
+      if (!allMainPlayed) {
+        pp.standings = [];
+        t.status = 'active';
+        return;
+      }
+
+      const standings = computePingPongStandings(t.participants, fixtures, pp.tiebreakers);
+      const byWins = new Map();
+      standings.forEach(row => {
+        const arr = byWins.get(row.wins) || [];
+        arr.push(row.id);
+        byWins.set(row.wins, arr);
+      });
+
+      const tiedGroups = Array.from(byWins.values()).filter(ids => ids.length > 1);
+      const existingTb = toArray(pp.tiebreakers);
+
+      for (const groupIds of tiedGroups) {
+        const sortedGroup = [...groupIds].sort((a, b) => a - b);
+        const key = sortedGroup.join(',');
+        const hasPendingForGroup = existingTb.some(tb => {
+          const tbKey = toArray(tb.groupIds).map(Number).sort((a, b) => a - b).join(',');
+          return tbKey === key && !tb.played;
+        });
+        const hasCompletedForGroup = existingTb.some(tb => {
+          const tbKey = toArray(tb.groupIds).map(Number).sort((a, b) => a - b).join(',');
+          return tbKey === key && tb.played;
+        });
+
+        if (!hasPendingForGroup && !hasCompletedForGroup) {
+          const roundNum = existingTb.length ? Math.max(...existingTb.map(x => Number(x.round || 1))) + 1 : 1;
+          const pairs = [];
+          for (let i = 0; i < sortedGroup.length; i++) {
+            for (let j = i + 1; j < sortedGroup.length; j++) {
+              pairs.push({
+                id: `tb-${roundNum}-${i}-${j}-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+                round: roundNum,
+                groupIds: sortedGroup,
+                p1: sortedGroup[i],
+                p2: sortedGroup[j],
+                setsScore: null,
+                s1: null,
+                s2: null,
+                winnerId: null,
+                played: false
+              });
+            }
+          }
+          pp.tiebreakers = [...existingTb, ...pairs];
+        }
+      }
+
+      const allTbPlayed = toArray(pp.tiebreakers).every(tb => tb.played);
+      const finalStandings = computePingPongStandings(t.participants, fixtures, pp.tiebreakers);
+      pp.standings = finalStandings.map(x => x.id);
+      t.status = allTbPlayed ? 'completed' : 'active';
+    }
+
+    window.openPingPongSetsMatchModal = function(tournamentId, fixtureId, isTiebreaker = false) {
+      const t = state.tournaments.find(x => Number(x.id) === Number(tournamentId));
+      const pp = t?.pingpongFormat;
+      if (!pp) return;
+      const list = isTiebreaker ? toArray(pp.tiebreakers) : toArray(pp.fixtures);
+      const f = list.find(x => String(x.id) === String(fixtureId));
+      if (!f) return;
+
+      document.getElementById('pp-sets-tournament-id').value = t.id;
+      document.getElementById('pp-sets-fixture-id').value = f.id;
+      document.getElementById('pp-sets-is-tiebreaker').value = isTiebreaker ? '1' : '0';
+      document.getElementById('pp-sets-title').textContent = isTiebreaker ? '⚡ Rozstřel – výsledek setů' : '🏓 Zapsat výsledek setů';
+      document.getElementById('pp-sets-matchup-label').textContent = `${getPlayerName(f.p1)}  vs.  ${getPlayerName(f.p2)}`;
+      document.getElementById('pp-sets-score-select').value = f.setsScore || '2:0';
+      openModal('modal-pingpong-sets-match');
+    };
+
+    window.savePingPongSetsMatch = function(e) {
+      e.preventDefault();
+      const tId = Number(document.getElementById('pp-sets-tournament-id').value);
+      const fId = document.getElementById('pp-sets-fixture-id').value;
+      const isTb = document.getElementById('pp-sets-is-tiebreaker').value === '1';
+      const setsScore = document.getElementById('pp-sets-score-select').value;
+      const parsed = parseSetScore(setsScore);
+      if (!parsed) return;
+
+      const t = state.tournaments.find(x => Number(x.id) === tId);
+      const pp = t?.pingpongFormat;
+      if (!pp) return;
+      const list = isTb ? toArray(pp.tiebreakers) : toArray(pp.fixtures);
+      const f = list.find(x => String(x.id) === String(fId));
+      if (!f) return;
+
+      f.setsScore = setsScore;
+      f.s1 = parsed.s1;
+      f.s2 = parsed.s2;
+      f.winnerId = parsed.winnerSide === 1 ? f.p1 : f.p2;
+      f.played = true;
+
+      syncPingPongTiebreakers(t);
+      closeModal('modal-pingpong-sets-match');
+      saveState();
+    };
+
+    window.reshufflePingPongFixtures = function(tournamentId) {
+      const t = state.tournaments.find(x => Number(x.id) === Number(tournamentId));
+      const pp = t?.pingpongFormat;
+      if (!pp) return;
+      if (toArray(pp.fixtures).some(f => f.played)) {
+        alert('Rozlosování už nelze změnit, protože některý zápas je odehraný.');
+        return;
+      }
+      pp.fixtures = createRandomRoundRobinFixtures(t.participants, 'pp');
+      pp.tiebreakers = [];
+      pp.standings = [];
       saveState();
     };
 
@@ -1111,8 +1387,96 @@
       saveState();
     };
 
+    function renderPingPongRoundRobinCard(t) {
+      const pp = t.pingpongFormat || { fixtures: [], tiebreakers: [], standings: [] };
+      const fixtures = toArray(pp.fixtures);
+      const tiebreakers = toArray(pp.tiebreakers);
+      const canReshuffle = !fixtures.some(f => f.played);
+      const standings = computePingPongStandings(t.participants, fixtures, tiebreakers);
+
+      const renderMatchRow = (f, isTb) => `
+        <div class="flex items-center justify-between gap-2 bg-slate-900/80 border border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm">
+          <div class="flex items-center gap-2 min-w-0 flex-1">
+            <span class="${f.winnerId === f.p1 ? 'text-emerald-400 font-bold' : 'text-slate-200'} truncate">${getPlayerName(f.p1)}</span>
+            <span class="text-slate-500">vs</span>
+            <span class="${f.winnerId === f.p2 ? 'text-emerald-400 font-bold' : 'text-slate-200'} truncate">${getPlayerName(f.p2)}</span>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="font-mono px-2 py-0.5 rounded bg-slate-800 text-amber-400">${f.played ? f.setsScore.replace(':', ' : ') : '— : —'}</span>
+            <button type="button" onclick="openPingPongSetsMatchModal(${t.id}, '${f.id}', ${isTb})" class="text-xs px-2.5 py-1 rounded-lg bg-amber-500 text-slate-900 font-semibold hover:bg-amber-400 transition">
+              ${f.played ? 'Upravit' : 'Zapsat'}
+            </button>
+          </div>
+        </div>
+      `;
+
+      return `
+        <div class="bg-slate-800 border border-slate-700 rounded-2xl p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 class="text-lg font-bold text-amber-400">${t.name}</h4>
+              <p class="text-xs text-slate-400">🏓 Stolní tenis · Každý s každým (2 vítězné sety) · ${t.status === 'completed' ? 'Dokončeno' : 'Probíhá'}</p>
+            </div>
+            <div class="flex items-center gap-2">
+              ${canReshuffle ? `<button type="button" onclick="reshufflePingPongFixtures(${t.id})" class="text-xs px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-amber-300 hover:border-amber-500 transition">🎲 Přelosovat zápasy</button>` : ''}
+              <button type="button" onclick="deleteTournament(${t.id})" class="text-xs px-3 py-1.5 rounded-lg bg-rose-950/60 border border-rose-800/60 text-rose-300 hover:bg-rose-900 transition">Smazat</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="space-y-2">
+              <h5 class="text-xs font-bold uppercase tracking-wider text-slate-400">Rozlosované zápasy (${fixtures.filter(f => f.played).length}/${fixtures.length})</h5>
+              <div class="space-y-2 max-h-80 overflow-y-auto pr-1">
+                ${fixtures.map(f => renderMatchRow(f, false)).join('')}
+              </div>
+            </div>
+
+            <div class="space-y-3">
+              <h5 class="text-xs font-bold uppercase tracking-wider text-slate-400">Průběžné / konečné pořadí</h5>
+              <div class="bg-slate-900/70 border border-slate-700 rounded-xl overflow-hidden">
+                <table class="w-full text-left text-xs">
+                  <thead>
+                    <tr class="border-b border-slate-700 text-slate-400">
+                      <th class="py-2 px-3">#</th>
+                      <th class="py-2 px-3">Hráč</th>
+                      <th class="py-2 px-2 text-center">Z</th>
+                      <th class="py-2 px-2 text-center">V</th>
+                      <th class="py-2 px-2 text-center">P</th>
+                      <th class="py-2 px-3 text-right">Sety</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-800">
+                    ${standings.map((row, idx) => `
+                      <tr>
+                        <td class="py-2 px-3 font-bold">${idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}.`}</td>
+                        <td class="py-2 px-3 font-semibold">${getPlayerName(row.id)}</td>
+                        <td class="py-2 px-2 text-center">${row.played}</td>
+                        <td class="py-2 px-2 text-center text-emerald-400 font-semibold">${row.wins}</td>
+                        <td class="py-2 px-2 text-center text-rose-400">${row.losses}</td>
+                        <td class="py-2 px-3 text-right font-mono text-amber-400">${row.setsWon}:${row.setsLost}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+
+              ${tiebreakers.length ? `
+                <div class="space-y-2">
+                  <h5 class="text-xs font-bold uppercase tracking-wider text-amber-400">⚡ Rozstřelové zápasy (shoda výher)</h5>
+                  <div class="space-y-2">
+                    ${tiebreakers.map(tb => renderMatchRow(tb, true)).join('')}
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
     function renderDartsTournamentCard(t) {
       const df = t.dartsFormat || buildDartsFormat(t.participants, '301');
+
       const resA = toArray(df.results?.groupA);
       const resB = toArray(df.results?.groupB);
       const resFinal = toArray(df.results?.final);
@@ -1210,20 +1574,7 @@
       }
       el.innerHTML = state.tournaments.map(t => {
         if (t.sport === 'darts') return renderDartsTournamentCard(t);
-        const fixtures = toArray(t.fixtures);
-        return `
-          <div class="bg-slate-800 border border-slate-700 rounded-2xl p-6 space-y-3">
-            <div class="flex items-center justify-between gap-2">
-              <h4 class="text-lg font-bold text-amber-400">${t.name}</h4>
-              <div class="flex items-center gap-2">
-                <span class="text-xs px-2.5 py-1 rounded-full bg-slate-900 text-slate-300">🏓 Stolní tenis</span>
-                <button type="button" onclick="deleteTournament(${t.id})" class="text-xs px-2.5 py-1 rounded-lg bg-rose-950/60 border border-rose-800/60 text-rose-300 hover:bg-rose-900 transition">Smazat</button>
-              </div>
-            </div>
-            <p class="text-xs text-slate-400">Účastníci: ${toArray(t.participants).map(id => getPlayerName(id)).join(', ')}</p>
-            <p class="text-xs text-slate-400">Odehráno zápasů: ${fixtures.filter(f => f.played).length} / ${fixtures.length}</p>
-          </div>
-        `;
+        return renderPingPongRoundRobinCard(t);
       }).join('');
     }
 
