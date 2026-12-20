@@ -14,6 +14,19 @@
       color: #f6e7d8;
     }
 
+    /* Zvětšení textu jen pro iPad a notebook, telefon zůstává beze změny */
+    @media (min-width: 768px) {
+      html {
+        font-size: 18px;
+      }
+    }
+
+    @media (min-width: 1280px) {
+      html {
+        font-size: 19px;
+      }
+    }
+
     .bg-slate-900 { background-color: #160d08 !important; }
     .bg-slate-900\/50 { background-color: rgba(22, 13, 8, 0.55) !important; }
     .bg-slate-900\/60 { background-color: rgba(22, 13, 8, 0.65) !important; }
@@ -66,7 +79,7 @@
         </div>
       </div>
 
-      <nav class="flex items-center gap-4 sm:gap-6 text-sm font-medium shrink-0">
+      <nav class="flex items-center gap-3 lg:gap-4 text-sm font-medium shrink-0">
         <button onclick="switchTab('leaderboard')" id="nav-leaderboard" class="pb-1 transition tab-active whitespace-nowrap">Žebříčky</button>
         <button onclick="switchTab('tournaments')" id="nav-tournaments" class="pb-1 text-slate-400 hover:text-slate-100 transition whitespace-nowrap">Turnaje</button>
         <button onclick="switchTab('players')" id="nav-players" class="pb-1 text-slate-400 hover:text-slate-100 transition whitespace-nowrap">Hráči</button>
